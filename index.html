@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ふたりメモ</title>
+<meta name="theme-color" content="#ff7a59">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ふたりメモ">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--accent:#ff7a59;--accent-soft:#ffe9e2;--bg:#fff8f5;--card:#ffffff;--text:#33302e;--muted:#9a8f8a;--border:#f0e2dc;--a-color:#ff7a59;--b-color:#4f9dd8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);padding-bottom:110px}
+header{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 16px 8px;border-bottom:1px solid var(--border)}
+.hrow{display:flex;align-items:center;gap:8px}
+h1{font-size:20px;margin:0;flex:1}
+.iconbtn{border:1px solid var(--border);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+.author-toggle{display:flex;background:var(--card);border:1px solid var(--border);border-radius:999px;overflow:hidden}
+.author-toggle button{border:0;background:transparent;padding:7px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
+.author-toggle button.on-a{background:var(--a-color);color:#fff}
+.author-toggle button.on-b{background:var(--b-color);color:#fff}
+.search{width:100%;margin-top:10px;padding:10px 14px;border:1px solid var(--border);border-radius:999px;font-size:15px;background:var(--card);outline:none}
+.tabs{display:flex;gap:8px;padding:10px 16px 2px}
+.tabs button{border:1px solid var(--border);background:var(--card);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--muted)}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{padding:10px 16px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card.pinned{border-color:var(--accent);background:linear-gradient(0deg,var(--accent-soft),var(--accent-soft)) ,var(--card)}
+.ctop{display:flex;align-items:flex-start;gap:8px}
+.ctitle{font-weight:700;font-size:16px;flex:1;word-break:break-word}
+.chip{font-size:11px;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.chip.a{background:var(--a-color)}.chip.b{background:var(--b-color)}
+.cbody{white-space:pre-wrap;word-break:break-word;font-size:14px;margin-top:6px;color:#55504d}
+.cmeta{font-size:11px;color:var(--muted);margin-top:8px;display:flex;gap:10px}
+.cactions{margin-left:auto;display:flex;gap:6px}
+.cactions button{border:0;background:transparent;font-size:12px;color:var(--muted);cursor:pointer;padding:2px 4px}
+.progress{height:6px;background:var(--border);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.progress i{display:block;height:100%;background:var(--accent)}
+.catlabel{font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:700}
+.item{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--border);cursor:pointer}
+.item:last-child{border-bottom:0}
+.box{width:22px;height:22px;border:2px solid var(--accent);border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.item.done .box{background:var(--accent)}
+.item.done .itext{text-decoration:line-through;color:var(--muted)}
+.itext{flex:1;font-size:15px;word-break:break-word}
+.icat{font-size:11px;border:1px solid var(--border);border-radius:99px;padding:2px 6px;background:var(--bg);color:var(--muted)}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow input{flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:14px;outline:none}
+.addrow select{border:1px solid var(--border);border-radius:10px;background:var(--card);font-size:12px}
+.addrow button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:0 14px;font-size:14px;cursor:pointer}
+.bought{margin-top:8px;font-size:12px;color:var(--muted);cursor:pointer}
+#fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:32px;box-shadow:0 6px 16px rgba(0,0,0,.25);cursor:pointer;z-index:30}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:40;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.panel h2{margin:0 0 12px;font-size:17px}
+.panel label{font-size:12px;color:var(--muted);display:block;margin:12px 0 4px}
+.panel input[type=text],.panel textarea,.panel select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font-size:15px;outline:none;background:var(--card)}
+.panel textarea{min-height:110px;resize:vertical}
+.bigbtn{width:100%;padding:13px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px}
+.ghostbtn{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card);font-size:15px;cursor:pointer;margin-top:10px}
+.typepick{display:flex;gap:10px}
+.typepick button{flex:1;padding:14px;border:1px solid var(--border);background:var(--card);border-radius:12px;font-size:15px;cursor:pointer}
+.paircode{font-size:30px;letter-spacing:6px;font-weight:800;text-align:center;background:var(--accent-soft);border-radius:12px;padding:14px;margin:10px 0}
+.swatches{display:flex;gap:10px;margin-top:6px}
+.swatches button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.swatches button.on{border-color:#333}
+.qr{display:block;margin:12px auto;width:180px;height:180px}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
+.empty{text-align:center;color:var(--muted);padding:48px 0;font-size:14px;line-height:1.8}
+#sync{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>ふたりメモ</h1>
+    <span id="sync">…</span>
+    <div class="author-toggle">
+      <button id="authA" onclick="setAuthor('a')"></button>
+      <button id="authB" onclick="setAuthor('b')"></button>
+    </div>
+    <button class="iconbtn" onclick="openSheet('shareSheet')">共有</button>
+    <button class="iconbtn" onclick="openSheet('settingsSheet')">設定</button>
+  </div>
+  <input class="search" id="search" placeholder="検索（タイトル・本文・項目）" oninput="render()">
+</header>
+<div class="tabs">
+  <button data-tab="all" class="on" onclick="setTab('all')">すべて</button>
+  <button data-tab="memo" onclick="setTab('memo')">メモ</button>
+  <button data-tab="list" onclick="setTab('list')">買い物・TODO</button>
+</div>
+<main id="list"></main>
+<button id="fab" onclick="openSheet('typeSheet')">＋</button>
+
+<div class="sheet" id="typeSheet" onclick="if(event.target===this)closeSheet('typeSheet')">
+  <div class="panel">
+    <h2>なにを追加する？</h2>
+    <div class="typepick">
+      <button onclick="newNote('memo')">📝 メモを書く</button>
+      <button onclick="newNote('list')">🛒 リストを作る</button>
+    </div>
+    <button class="ghostbtn" onclick="closeSheet('typeSheet')">やめる</button>
+  </div>
+</div>
+
+<div class="sheet" id="editSheet" onclick="if(event.target===this)closeSheet('editSheet')">
+  <div class="panel">
+    <h2 id="editTitle">メモ</h2>
+    <label>タイトル</label>
+    <input type="text" id="fTitle" placeholder="タイトル">
+    <div id="bodyField">
+      <label>本文</label>
+      <textarea id="fBody" placeholder="覚え書き"></textarea>
+    </div>
+    <div id="itemsField" style="display:none">
+      <label>項目（1行に1つ）</label>
+      <textarea id="fItems" placeholder="牛乳&#10;卵"></textarea>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)"><input type="checkbox" id="fPinned" style="width:18px;height:18px"> ピン留めする</label>
+    <button class="bigbtn" onclick="saveNote()">保存</button>
+    <button class="ghostbtn" onclick="closeSheet('editSheet')">やめる</button>
+  </div>
+</div>
+
+<div class="sheet" id="shareSheet" onclick="if(event.target===this)closeSheet('shareSheet')">
+  <div class="panel">
+    <h2>ふたりで共有</h2>
+    <p class="note">このペアコードを、相手の端末でも入力すると同じメモが見られます。コードは2人だけの秘密にしてください（コードを知っている人はメモを見られます）。</p>
+    <div class="paircode" id="pairCodeView"></div>
+    <button class="ghostbtn" onclick="copyCode()">ペアコードをコピー</button>
+    <img class="qr" id="qrImg" alt="QRコード">
+    <label>相手のコードで参加する</label>
+    <input type="text" id="joinCode" placeholder="ペアコードを入力" style="text-transform:uppercase">
+    <button class="bigbtn" onclick="joinSpace()">このコードに参加</button>
+    <p class="note" style="margin-top:14px">ホーム画面に追加：iPhoneは共有ボタン→「ホーム画面に追加」、Androidはメニュー→「ホーム画面に追加」。アプリのようにアイコンから開けます。</p>
+    <button class="ghostbtn" onclick="closeSheet('shareSheet')">閉じる</button>
+  </div>
+</div>
+
+<div class="sheet" id="settingsSheet" onclick="if(event.target===this)closeSheet('settingsSheet')">
+  <div class="panel">
+    <h2>設定</h2>
+    <label>テーマカラー</label>
+    <div class="swatches" id="swatches"></div>
+    <label>1人目の呼び名</label>
+    <input type="text" id="labelA">
+    <label>2人目の呼び名</label>
+    <input type="text" id="labelB">
+    <button class="bigbtn" onclick="saveSettings()">保存</button>
+    <button class="ghostbtn" onclick="closeSheet('settingsSheet')">閉じる</button>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://tabocegkzbvacttigkev.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhYm9jZWdremJ2YWN0dGlna2V2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTQwMjYsImV4cCI6MjExMTM3MDAyNn0.wJFFrO0PCt-GA2hsWSIFgqdD-DhRoRmsxMfkb8u0T_I";
+const CONFIGURED = SUPABASE_URL.startsWith("https://");
+const THEMES = {coral:{a:"#ff7a59",soft:"#ffe9e2",bg:"#fff8f5"},sakura:{a:"#f2789f",soft:"#fde7ef",bg:"#fff7fa"},mint:{a:"#2fbfa0",soft:"#e0f6f0",bg:"#f5fcf9"},sora:{a:"#4f9dd8",soft:"#e3f1fb",bg:"#f5faff"},lemon:{a:"#e6a817",soft:"#fdf3d7",bg:"#fffdf4"}};
+const CATS = ["食品","日用品","その他"];
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+let tab = "all";
+let state = loadLocal() || freshState();
+let editingId = null, editingType = "memo";
+let saveTimer = null, syncing = false;
+
+function freshState(){ return {pairCode: genCode(), author:"a", notes:[], deleted:{}, settings:{theme:"coral", labelA:"わたし", labelB:"つま"}}; }
+function genCode(){ let s=""; for(let i=0;i<6;i++) s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]; return s; }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function loadLocal(){ try{ return JSON.parse(localStorage.getItem("fufu-memo-v1")); }catch(e){ return null; } }
+function saveLocal(){ localStorage.setItem("fufu-memo-v1", JSON.stringify(state)); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function applyTheme(){
+  const t = THEMES[state.settings.theme] || THEMES.coral;
+  document.documentElement.style.setProperty("--accent", t.a);
+  document.documentElement.style.setProperty("--accent-soft", t.soft);
+  document.documentElement.style.setProperty("--bg", t.bg);
+  document.querySelector('meta[name="theme-color"]').content = t.a;
+  document.getElementById("authA").textContent = state.settings.labelA;
+  document.getElementById("authB").textContent = state.settings.labelB;
+  document.getElementById("authA").className = state.author==="a" ? "on-a" : "";
+  document.getElementById("authB").className = state.author==="b" ? "on-b" : "";
+  document.querySelectorAll("#swatches button").forEach(b=>b.classList.toggle("on", b.dataset.theme===state.settings.theme));
+}
+function setAuthor(a){ state.author=a; saveLocal(); applyTheme(); schedulePush(); }
+function setTab(t){ tab=t; document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t)); render(); }
+function openSheet(id){ document.getElementById(id).classList.add("open"); if(id==="shareSheet"){ document.getElementById("pairCodeView").textContent = state.pairCode; document.getElementById("qrImg").src = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent(location.href.split("#")[0] + "#pair=" + state.pairCode); } if(id==="settingsSheet"){ document.getElementById("labelA").value = state.settings.labelA; document.getElementById("labelB").value = state.settings.labelB; } }
+function closeSheet(id){ document.getElementById(id).classList.remove("open"); }
+
+function visibleNotes(){
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  return state.notes.filter(n=>{
+    if(tab!=="all" && n.type!==tab) return false;
+    if(!q) return true;
+    return (n.title+" "+(n.body||"")+" "+(n.items||[]).map(i=>i.text).join(" ")).toLowerCase().includes(q);
+  }).sort((x,y)=> (y.pinned-x.pinned) || (y.updatedAt-x.updatedAt));
+}
+function render(){
+  applyTheme();
+  const el = document.getElementById("list");
+  const notes = visibleNotes();
+  if(!notes.length){ el.innerHTML = '<div class="empty">まだメモがありません。<br>右下の＋から追加してみてください。</div>'; return; }
+  el.innerHTML = notes.map(n=>{
+    const chip = '<span class="chip '+n.author+'">'+esc(n.author==="a"?state.settings.labelA:state.settings.labelB)+'</span>';
+    let inner = "";
+    if(n.type==="list"){
+      const items = n.items||[];
+      const done = items.filter(i=>i.done).length;
+      const pct = items.length? Math.round(done/items.length*100):0;
+      inner += '<div class="progress"><i style="width:'+pct+'%"></i></div><div class="cmeta"><span>'+done+'/'+items.length+' 完了</span></div>';
+      CATS.forEach(c=>{
+        const group = items.filter(i=>(i.category||"その他")===c && !i.done);
+        if(!group.length) return;
+        inner += '<div class="catlabel">'+c+'</div>' + group.map(i=>itemHtml(n,i)).join("");
+      });
+      const bought = items.filter(i=>i.done);
+      if(bought.length) inner += '<details><summary class="bought">買えたもの（'+bought.length+'件）</summary>'+bought.map(i=>itemHtml(n,i)).join("")+'</details>';
+      inner += '<div class="addrow"><input id="add-'+n.id+'" placeholder="項目を追加" onkeydown="if(event.key===\'Enter\')addItem(\''+n.id+'\')"><select id="cat-'+n.id+'">'+CATS.map(c=>'<option>'+c+'</option>').join("")+'</select><button onclick="addItem(\''+n.id+'\')">追加</button></div>';
+    } else if(n.body){
+      inner += '<div class="cbody">'+esc(n.body)+'</div>';
+    }
+    return '<div class="card'+(n.pinned?" pinned":"")+'"><div class="ctop"><div class="ctitle">'+(n.pinned?"📌 ":"")+esc(n.title||"（無題）")+'</div>'+chip+'</div>'+inner+
+      '<div class="cmeta"><span>'+new Date(n.updatedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</span><span class="cactions"><button onclick="togglePin(\''+n.id+'\')">'+(n.pinned?"ピンを外す":"ピン留め")+'</button><button onclick="editNote(\''+n.id+'\')">編集</button><button onclick="delNote(\''+n.id+'\')">削除</button></span></div></div>';
+  }).join("");
+}
+function itemHtml(n,i){
+  return '<div class="item'+(i.done?" done":"")+'" onclick="toggleItem(\''+n.id+'\',\''+i.id+'\')"><span class="box">'+(i.done?"✓":"")+'</span><span class="itext">'+esc(i.text)+'</span><span class="icat">'+esc(i.category||"その他")+'</span></div>';
+}
+function touch(n){ n.updatedAt = Date.now(); }
+function commit(){ saveLocal(); render(); schedulePush(); }
+function toggleItem(nid,iid){ const n=state.notes.find(x=>x.id===nid); const i=n.items.find(x=>x.id===iid); i.done=!i.done; touch(n); commit(); }
+function togglePin(nid){ const n=state.notes.find(x=>x.id===nid); n.pinned=!n.pinned; touch(n); commit(); }
+function delNote(nid){ if(!confirm("このメモを削除しますか？")) return; state.notes = state.notes.filter(x=>x.id!==nid); state.deleted[nid]=Date.now(); commit(); }
+function addItem(nid){ const inp=document.getElementById("add-"+nid); const cat=document.getElementById("cat-"+nid); const v=inp.value.trim(); if(!v) return; const n=state.notes.find(x=>x.id===nid); n.items.push({id:uid(),text:v,done:false,category:cat.value}); touch(n); commit(); }
+function newNote(type){ closeSheet("typeSheet"); editingId=null; editingType=type; document.getElementById("editTitle").textContent = type==="list"?"リストを作る":"メモを書く"; document.getElementById("fTitle").value=""; document.getElementById("fBody").value=""; document.getElementById("fItems").value=""; document.getElementById("fPinned").checked=false; document.getElementById("bodyField").style.display = type==="memo"?"":"none"; document.getElementById("itemsField").style.display = type==="list"?"":"none"; openSheet("editSheet"); }
+function editNote(nid){ const n=state.notes.find(x=>x.id===nid); editingId=nid; editingType=n.type; document.getElementById("editTitle").textContent="編集"; document.getElementById("fTitle").value=n.title||""; document.getElementById("fBody").value=n.body||""; document.getElementById("fItems").value=(n.items||[]).map(i=>i.text).join("\n"); document.getElementById("fPinned").checked=!!n.pinned; document.getElementById("bodyField").style.display = n.type==="memo"?"":"none"; document.getElementById("itemsField").style.display = n.type==="list"?"":"none"; openSheet("editSheet"); }
+function saveNote(){
+  const title=document.getElementById("fTitle").value.trim();
+  if(editingId){
+    const n=state.notes.find(x=>x.id===editingId);
+    n.title=title; n.pinned=document.getElementById("fPinned").checked;
+    if(n.type==="memo") n.body=document.getElementById("fBody").value;
+    if(n.type==="list"){
+      const lines=document.getElementById("fItems").value.split("\n").map(s=>s.trim()).filter(Boolean);
+      const old=n.items||[];
+      n.items = lines.map(t=>{ const m=old.find(o=>o.text===t); return m||{id:uid(),text:t,done:false,category:"その他"}; });
+    }
+    touch(n);
+  } else {
+    const n={id:uid(),type:editingType,title,body:"",items:[],pinned:document.getElementById("fPinned").checked,author:state.author,createdAt:Date.now(),updatedAt:Date.now()};
+    if(editingType==="memo") n.body=document.getElementById("fBody").value;
+    if(editingType==="list") n.items=document.getElementById("fItems").value.split("\n").map(s=>s.trim()).filter(Boolean).map(t=>({id:uid(),text:t,done:false,category:"その他"}));
+    state.notes.unshift(n);
+  }
+  closeSheet("editSheet"); commit();
+}
+function saveSettings(){
+  state.settings.labelA = document.getElementById("labelA").value.trim()||"わたし";
+  state.settings.labelB = document.getElementById("labelB").value.trim()||"つま";
+  closeSheet("settingsSheet"); commit();
+}
+function copyCode(){ navigator.clipboard && navigator.clipboard.writeText(state.pairCode); alert("ペアコードをコピーしました"); }
+function joinSpace(){
+  const code=document.getElementById("joinCode").value.trim().toUpperCase();
+  if(code.length<4) return alert("ペアコードを入力してください");
+  if(!confirm("このコードのメモに切り替えますか？今の端末だけのメモは表示されなくなります（同期済みのものは相手側に残ります）。")) return;
+  state.pairCode=code; state.notes=[]; state.deleted={}; saveLocal(); closeSheet("shareSheet"); pull(true);
+}
+
+/* ---- sync (Supabase REST) ---- */
+function headers(){ return {"apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON,"Content-Type":"application/json"}; }
+function docData(){ return {notes:state.notes, deleted:state.deleted, settings:state.settings}; }
+function setSync(t){ document.getElementById("sync").textContent=t; }
+async function pull(force){
+  if(!CONFIGURED){ setSync("ローカルのみ"); return; }
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(state.pairCode)+"&select=data", {headers:headers()});
+    if(!r.ok) throw 0;
+    const rows = await r.json();
+    if(rows.length){ merge(rows[0].data); setSync("同期済み "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})); }
+    else { await push(); }
+  }catch(e){ setSync("オフライン"); }
+}
+function merge(remote){
+  if(!remote) return;
+  const byId = new Map(state.notes.map(n=>[n.id,n]));
+  (remote.notes||[]).forEach(rn=>{ const ln=byId.get(rn.id); if(!ln || rn.updatedAt>ln.updatedAt) byId.set(rn.id, rn); });
+  const deleted = {...state.deleted, ...(remote.deleted||{})};
+  Object.keys(deleted).forEach(id=>{ const n=byId.get(id); if(n && deleted[id]>=n.updatedAt) byId.delete(id); });
+  state.notes = [...byId.values()];
+  state.deleted = deleted;
+  if(remote.settings) state.settings = remote.settings;
+  saveLocal(); render();
+}
+function schedulePush(){ if(!CONFIGURED) return; clearTimeout(saveTimer); saveTimer=setTimeout(push, 1200); }
+async function push(){
+  if(!CONFIGURED || syncing) return; syncing=true;
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces", {method:"POST", headers:{...headers(),"Prefer":"resolution=merge-duplicates"}, body: JSON.stringify({id:state.pairCode, data:docData(), updated_at:new Date().toISOString()})});
+    if(r.ok) setSync("同期済み "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})); else setSync("同期エラー");
+  }catch(e){ setSync("オフライン"); }
+  syncing=false;
+}
+
+/* ---- init ---- */
+(function(){
+  const sw = document.getElementById("swatches");
+  Object.keys(THEMES).forEach(k=>{ const b=document.createElement("button"); b.dataset.theme=k; b.style.background=THEMES[k].a; b.title=k; b.onclick=()=>{ state.settings.theme=k; commit(); }; sw.appendChild(b); });
+  const m = location.hash.match(/pair=([A-Z0-9]+)/i);
+  if(m && m[1].toUpperCase()!==state.pairCode){ state.pairCode=m[1].toUpperCase(); state.notes=[]; state.deleted={}; saveLocal(); }
+  render(); pull();
+  setInterval(pull, 10000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) pull(); });
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
