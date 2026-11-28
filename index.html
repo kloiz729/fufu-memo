@@ -72,6 +72,9 @@ main{padding:10px 16px;max-width:640px;margin:0 auto}
 .swatches button.on{border-color:#333}
 .qr{display:block;margin:12px auto;width:180px;height:180px}
 .note{font-size:12px;color:var(--muted);line-height:1.6}
+.quick{display:flex;gap:8px;padding:10px 16px 0;max-width:640px;margin:0 auto}
+.quick input{flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:999px;font-size:15px;background:var(--card);outline:none}
+.quick button{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:0 18px;font-size:15px;font-weight:700;cursor:pointer}
 .empty{text-align:center;color:var(--muted);padding:48px 0;font-size:14px;line-height:1.8}
 #sync{font-size:11px;color:var(--muted)}
 </style>
@@ -95,8 +98,23 @@ main{padding:10px 16px;max-width:640px;margin:0 auto}
   <button data-tab="memo" onclick="setTab('memo')">メモ</button>
   <button data-tab="list" onclick="setTab('list')">買い物・TODO</button>
 </div>
+<div class="quick">
+  <input id="quickInput" placeholder="メモを書く…（そのまま保存でOK）" onkeydown="if(event.key==='Enter')quickSave()">
+  <button onclick="quickSave()">保存</button>
+</div>
 <main id="list"></main>
-<button id="fab" onclick="openSheet('typeSheet')">＋</button>
+<button id="fab" onclick="openQuick()">＋</button>
+
+<div class="sheet" id="quickSheet" onclick="if(event.target===this)closeSheet('quickSheet')">
+  <div class="panel">
+    <h2>さっと書く</h2>
+    <textarea id="quickText" placeholder="書きたいことをそのまま書く。タイトルは最初の行から自動でつきます。&#10;リストにしたいときは1行に1つ書いて「リストとして保存」。"></textarea>
+    <button class="bigbtn" onclick="quickSheetSave('memo')">メモとして保存</button>
+    <button class="ghostbtn" onclick="quickSheetSave('list')">リストとして保存（1行＝1項目）</button>
+    <button class="ghostbtn" onclick="closeSheet('quickSheet');openSheet('typeSheet')">タイトルを指定して作る</button>
+    <button class="ghostbtn" onclick="closeSheet('quickSheet')">やめる</button>
+  </div>
+</div>
 
 <div class="sheet" id="typeSheet" onclick="if(event.target===this)closeSheet('typeSheet')">
   <div class="panel">
@@ -238,6 +256,41 @@ function toggleItem(nid,iid){ const n=state.notes.find(x=>x.id===nid); const i=n
 function togglePin(nid){ const n=state.notes.find(x=>x.id===nid); n.pinned=!n.pinned; touch(n); commit(); }
 function delNote(nid){ if(!confirm("このメモを削除しますか？")) return; state.notes = state.notes.filter(x=>x.id!==nid); state.deleted[nid]=Date.now(); commit(); }
 function addItem(nid){ const inp=document.getElementById("add-"+nid); const cat=document.getElementById("cat-"+nid); const v=inp.value.trim(); if(!v) return; const n=state.notes.find(x=>x.id===nid); n.items.push({id:uid(),text:v,done:false,category:cat.value}); touch(n); commit(); }
+function autoTitle(text, fallback){
+  const first = (text||"").split("\n").map(s=>s.trim()).filter(Boolean)[0] || "";
+  if(!first) return fallback;
+  return first.length>24 ? first.slice(0,24)+"…" : first;
+}
+function quickSave(){
+  const inp = document.getElementById("quickInput");
+  const v = inp.value.trim();
+  if(!v) { inp.focus(); return; }
+  const n = {id:uid(), type:"memo", title:autoTitle(v,"メモ"), body:v, items:[], pinned:false, author:state.author, createdAt:Date.now(), updatedAt:Date.now()};
+  state.notes.unshift(n); inp.value=""; commit();
+}
+function openQuick(){
+  openSheet('quickSheet');
+  setTimeout(()=>document.getElementById("quickText").focus(), 80);
+}
+function quickSheetSave(type){
+  const v = document.getElementById("quickText").value.trim();
+  if(!v) { closeSheet('quickSheet'); return; }
+  const lines = v.split("\n").map(s=>s.trim()).filter(Boolean);
+  const now = new Date();
+  const dateLabel = (now.getMonth()+1)+"/"+now.getDate();
+  const n = {id:uid(), type:type, title:"", body:"", items:[], pinned:false, author:state.author, createdAt:Date.now(), updatedAt:Date.now()};
+  if(type==="list"){
+    n.items = lines.map(t=>({id:uid(), text:t, done:false, category:"その他"}));
+    n.title = lines.length>1 ? autoTitle(v,"")+" ほか" : autoTitle(v, "リスト "+dateLabel);
+    if(!lines.length) n.title = "リスト "+dateLabel;
+  } else {
+    n.body = v;
+    n.title = autoTitle(v, "メモ "+dateLabel);
+  }
+  state.notes.unshift(n);
+  document.getElementById("quickText").value="";
+  closeSheet('quickSheet'); commit();
+}
 function newNote(type){ closeSheet("typeSheet"); editingId=null; editingType=type; document.getElementById("editTitle").textContent = type==="list"?"リストを作る":"メモを書く"; document.getElementById("fTitle").value=""; document.getElementById("fBody").value=""; document.getElementById("fItems").value=""; document.getElementById("fPinned").checked=false; document.getElementById("bodyField").style.display = type==="memo"?"":"none"; document.getElementById("itemsField").style.display = type==="list"?"":"none"; openSheet("editSheet"); }
 function editNote(nid){ const n=state.notes.find(x=>x.id===nid); editingId=nid; editingType=n.type; document.getElementById("editTitle").textContent="編集"; document.getElementById("fTitle").value=n.title||""; document.getElementById("fBody").value=n.body||""; document.getElementById("fItems").value=(n.items||[]).map(i=>i.text).join("\n"); document.getElementById("fPinned").checked=!!n.pinned; document.getElementById("bodyField").style.display = n.type==="memo"?"":"none"; document.getElementById("itemsField").style.display = n.type==="list"?"":"none"; openSheet("editSheet"); }
 function saveNote(){
