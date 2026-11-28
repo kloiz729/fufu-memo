@@ -153,6 +153,8 @@ main{padding:10px 16px;max-width:640px;margin:0 auto}
     <div class="paircode" id="pairCodeView"></div>
     <button class="ghostbtn" onclick="copyCode()">ペアコードをコピー</button>
     <button class="ghostbtn" onclick="copyJoinLink()">参加リンクをコピー（開くと自動で参加）</button>
+    <button class="ghostbtn" onclick="rotateCode()" style="color:#c0392b;border-color:#e5b4ac">ペアコードを作り直す（旧コードは無効になります）</button>
+    <p class="note">作り直すと、今のメモはそのまま新しいコードに移ります。相手の端末では、新しいコード（または参加リンク）で参加し直す必要があります。コードが漏れた疑いがあるときだけ使ってください。</p>
     <label>相手のコードで参加する</label>
     <input type="text" id="joinCode" placeholder="ペアコードを入力" style="text-transform:uppercase">
     <button class="bigbtn" onclick="joinSpace()">このコードに参加</button>
@@ -320,6 +322,29 @@ function saveSettings(){
 }
 function copyCode(){ navigator.clipboard && navigator.clipboard.writeText(state.pairCode); alert("ペアコードをコピーしました"); }
 function copyJoinLink(){ const link = location.href.split("#")[0] + "#pair=" + state.pairCode; navigator.clipboard && navigator.clipboard.writeText(link); alert("参加リンクをコピーしました。このリンクを知っている人は参加できるので、2人だけで共有してください"); }
+async function rotateCode(){
+  if(!confirm("ペアコードを作り直しますか？\n・今のメモはそのまま移ります\n・旧コードは使えなくなります\n・相手の端末では新しいコードで参加し直す必要があります")) return;
+  if(!CONFIGURED){ state.pairCode = genCode(); saveLocal(); openSheet('shareSheet'); render(); return; }
+  const oldCode = state.pairCode;
+  const newCode = genCode();
+  setSync("コード移行中…");
+  try{
+    const newRid = await rowIdFor(newCode);
+    const enc = await encryptDoc(newCode, docData());
+    const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces", {method:"POST", headers:{...headers(),"Prefer":"resolution=merge-duplicates"}, body: JSON.stringify({id:newRid, data:enc, updated_at:new Date().toISOString()})});
+    if(!r.ok) throw 0;
+    const oldRid = await rowIdFor(oldCode);
+    await fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(oldRid), {method:"DELETE", headers:headers()}).catch(()=>{});
+    await fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(oldCode), {method:"DELETE", headers:headers()}).catch(()=>{});
+    state.pairCode = newCode; saveLocal();
+    document.getElementById("pairCodeView").textContent = newCode;
+    setSync("同期済み（新コード）");
+    alert("新しいペアコードに移行しました。相手には新しいコードか参加リンクを渡してください。");
+  }catch(e){
+    setSync("移行に失敗");
+    alert("移行に失敗しました。通信状態を確認して、もう一度お試しください（旧コードのまま変わっていません）。");
+  }
+}
 function joinSpace(){
   const code=document.getElementById("joinCode").value.trim().toUpperCase();
   if(code.length<4) return alert("ペアコードを入力してください");
