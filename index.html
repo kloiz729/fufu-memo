@@ -152,7 +152,7 @@ main{padding:10px 16px;max-width:640px;margin:0 auto}
     <p class="note">このペアコードを、相手の端末でも入力すると同じメモが見られます。コードは2人だけの秘密にしてください（コードを知っている人はメモを見られます）。</p>
     <div class="paircode" id="pairCodeView"></div>
     <button class="ghostbtn" onclick="copyCode()">ペアコードをコピー</button>
-    <img class="qr" id="qrImg" alt="QRコード">
+    <button class="ghostbtn" onclick="copyJoinLink()">参加リンクをコピー（開くと自動で参加）</button>
     <label>相手のコードで参加する</label>
     <input type="text" id="joinCode" placeholder="ペアコードを入力" style="text-transform:uppercase">
     <button class="bigbtn" onclick="joinSpace()">このコードに参加</button>
@@ -188,7 +188,7 @@ let editingId = null, editingType = "memo";
 let saveTimer = null, syncing = false;
 
 function freshState(){ return {pairCode: genCode(), author:"a", notes:[], deleted:{}, settings:{theme:"coral", labelA:"わたし", labelB:"つま"}}; }
-function genCode(){ let s=""; for(let i=0;i<6;i++) s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]; return s; }
+function genCode(){ let s=""; for(let i=0;i<10;i++) s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]; return s; }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
 function loadLocal(){ try{ return JSON.parse(localStorage.getItem("fufu-memo-v1")); }catch(e){ return null; } }
 function saveLocal(){ localStorage.setItem("fufu-memo-v1", JSON.stringify(state)); }
@@ -208,7 +208,7 @@ function applyTheme(){
 }
 function setAuthor(a){ state.author=a; saveLocal(); applyTheme(); schedulePush(); }
 function setTab(t){ tab=t; document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t)); render(); }
-function openSheet(id){ document.getElementById(id).classList.add("open"); if(id==="shareSheet"){ document.getElementById("pairCodeView").textContent = state.pairCode; document.getElementById("qrImg").src = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent(location.href.split("#")[0] + "#pair=" + state.pairCode); } if(id==="settingsSheet"){ document.getElementById("labelA").value = state.settings.labelA; document.getElementById("labelB").value = state.settings.labelB; } }
+function openSheet(id){ document.getElementById(id).classList.add("open"); if(id==="shareSheet"){ document.getElementById("pairCodeView").textContent = state.pairCode; } if(id==="settingsSheet"){ document.getElementById("labelA").value = state.settings.labelA; document.getElementById("labelB").value = state.settings.labelB; } }
 function closeSheet(id){ document.getElementById(id).classList.remove("open"); }
 
 function visibleNotes(){
@@ -319,6 +319,7 @@ function saveSettings(){
   closeSheet("settingsSheet"); commit();
 }
 function copyCode(){ navigator.clipboard && navigator.clipboard.writeText(state.pairCode); alert("ペアコードをコピーしました"); }
+function copyJoinLink(){ const link = location.href.split("#")[0] + "#pair=" + state.pairCode; navigator.clipboard && navigator.clipboard.writeText(link); alert("参加リンクをコピーしました。このリンクを知っている人は参加できるので、2人だけで共有してください"); }
 function joinSpace(){
   const code=document.getElementById("joinCode").value.trim().toUpperCase();
   if(code.length<4) return alert("ペアコードを入力してください");
@@ -326,18 +327,57 @@ function joinSpace(){
   state.pairCode=code; state.notes=[]; state.deleted={}; saveLocal(); closeSheet("shareSheet"); pull(true);
 }
 
-/* ---- sync (Supabase REST) ---- */
+/* ---- sync (Supabase REST, client-side encrypted) ---- */
 function headers(){ return {"apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON,"Content-Type":"application/json"}; }
 function docData(){ return {notes:state.notes, deleted:state.deleted, settings:state.settings}; }
 function setSync(t){ document.getElementById("sync").textContent=t; }
+let _keyCache = {};
+async function rowIdFor(code){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fufu-memo-row:"+code));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function aesKeyFor(code){
+  if(_keyCache[code]) return _keyCache[code];
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name:"PBKDF2", salt:new TextEncoder().encode("fufu-memo-v1"), iterations:100000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+  _keyCache[code] = key; return key;
+}
+function b64encode(bytes){ let s=""; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s); }
+function b64decode(str){ return Uint8Array.from(atob(str), c=>c.charCodeAt(0)); }
+async function encryptDoc(code, obj){
+  const key = await aesKeyFor(code);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
+  const packed = new Uint8Array(iv.length + ct.byteLength);
+  packed.set(iv); packed.set(new Uint8Array(ct), iv.length);
+  return {v:2, enc:b64encode(packed)};
+}
+async function decryptDoc(code, data){
+  const key = await aesKeyFor(code);
+  const packed = b64decode(data.enc);
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:packed.slice(0,12)}, key, packed.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function fetchRow(id){
+  const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(id)+"&select=data", {headers:headers()});
+  if(!r.ok) throw 0;
+  const rows = await r.json();
+  return rows.length ? rows[0].data : null;
+}
 async function pull(force){
   if(!CONFIGURED){ setSync("ローカルのみ"); return; }
   try{
-    const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(state.pairCode)+"&select=data", {headers:headers()});
-    if(!r.ok) throw 0;
-    const rows = await r.json();
-    if(rows.length){ merge(rows[0].data); setSync("同期済み "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})); }
-    else { await push(); }
+    const rid = await rowIdFor(state.pairCode);
+    let data = await fetchRow(rid);
+    if(data && data.v===2){ merge(await decryptDoc(state.pairCode, data)); setSync("同期済み "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})); return; }
+    if(!data){
+      const legacy = await fetchRow(state.pairCode);
+      if(legacy && legacy.notes){ merge(legacy); setSync("移行中…"); await push(); 
+        await fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(state.pairCode), {method:"DELETE", headers:headers()}).catch(()=>{});
+        setSync("同期済み（暗号化に移行）"); return;
+      }
+      await push();
+    }
   }catch(e){ setSync("オフライン"); }
 }
 function merge(remote){
@@ -355,7 +395,9 @@ function schedulePush(){ if(!CONFIGURED) return; clearTimeout(saveTimer); saveTi
 async function push(){
   if(!CONFIGURED || syncing) return; syncing=true;
   try{
-    const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces", {method:"POST", headers:{...headers(),"Prefer":"resolution=merge-duplicates"}, body: JSON.stringify({id:state.pairCode, data:docData(), updated_at:new Date().toISOString()})});
+    const rid = await rowIdFor(state.pairCode);
+    const enc = await encryptDoc(state.pairCode, docData());
+    const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces", {method:"POST", headers:{...headers(),"Prefer":"resolution=merge-duplicates"}, body: JSON.stringify({id:rid, data:enc, updated_at:new Date().toISOString()})});
     if(r.ok) setSync("同期済み "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})); else setSync("同期エラー");
   }catch(e){ setSync("オフライン"); }
   syncing=false;
