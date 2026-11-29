@@ -18,6 +18,8 @@
 body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background-color:var(--bg);background-image:radial-gradient(#e7dcc0 1px,transparent 1.1px);background-size:22px 22px;color:var(--text);padding-bottom:110px}
 header{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 16px 10px;border-bottom:2px dashed var(--border)}
 .hrow{display:flex;align-items:center;gap:8px}
+.hrow2{display:flex;align-items:center;gap:8px;margin-top:9px}
+h1{white-space:nowrap}
 h1{font-size:20px;margin:0;flex:1;display:flex;align-items:center;gap:9px;letter-spacing:.03em}
 .tape{display:inline-block;width:42px;height:15px;background:color-mix(in srgb,var(--accent) 42%,#fff3);border-left:2px dotted #fff9;border-right:2px dotted #fff9;transform:rotate(-4deg);border-radius:2px;flex:none}
 .iconbtn{white-space:nowrap;border:1.5px solid var(--border);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;box-shadow:0 2px 0 var(--border);font-family:inherit;font-weight:700}
@@ -45,7 +47,7 @@ main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
 .cmeta{font-size:11px;color:var(--muted);margin-top:8px;display:flex;gap:10px;align-items:center}
 .cactions{margin-left:auto;display:flex;gap:6px}
 .cactions button{border:0;background:transparent;font-size:12px;color:var(--muted);cursor:pointer;padding:2px 4px;font-family:inherit}
-.stamp{white-space:nowrap;position:absolute;right:12px;bottom:36px;font-size:10px;color:#b0563a;opacity:.7;border:1.5px solid #b0563a;border-radius:4px;padding:1px 5px;transform:rotate(-6deg);letter-spacing:.05em;pointer-events:none}
+.stamp{white-space:nowrap;font-size:10px;color:#b0563a;opacity:.75;border:1.5px solid #b0563a;border-radius:4px;padding:0 4px;transform:rotate(-4deg);display:inline-block}
 .progress{height:9px;background:#f0e7d2;border:1px solid var(--border);border-radius:99px;overflow:hidden;margin:10px 0 4px}
 .progress i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--accent),var(--accent) 7px,color-mix(in srgb,var(--accent) 70%,#fff) 7px,color-mix(in srgb,var(--accent) 70%,#fff) 14px)}
 .catlabel{display:inline-block;font-size:12px;color:var(--text);margin:12px 0 2px;font-weight:700;background:linear-gradient(transparent 58%,var(--accent-soft) 58%);padding:0 6px 1px}
@@ -106,10 +108,13 @@ body.compact .quick{padding:9px}
   <div class="hrow">
     <h1><span class="tape"></span>ふたりメモ</h1>
     <span id="sync">…</span>
+  </div>
+  <div class="hrow2">
     <div class="author-toggle">
       <button id="authA" onclick="setAuthor('a')"></button>
       <button id="authB" onclick="setAuthor('b')"></button>
     </div>
+    <span style="flex:1"></span>
     <button class="iconbtn" onclick="openSheet('shareSheet')">共有</button>
     <button class="iconbtn" onclick="openSheet('settingsSheet')">設定</button>
   </div>
@@ -122,7 +127,7 @@ body.compact .quick{padding:9px}
   <button class="densitybtn" id="densityBtn" onclick="toggleDensity()">一覧表示</button>
 </div>
 <div class="quick">
-  <input id="quickInput" placeholder="メモを書く…（そのまま保存でOK）" onkeydown="if(event.key==='Enter')quickSave()">
+  <input id="quickInput" placeholder="メモを書く…" onkeydown="if(event.key==='Enter')quickSave()">
   <button onclick="quickSave()">保存</button>
 </div>
 <main id="list"></main>
@@ -275,7 +280,7 @@ function render(){
       inner += '<div class="cbody">'+esc(n.body)+'</div>';
     }
     return '<div class="card'+(n.pinned?" pinned":"")+'"><div class="ctop"><div class="ctitle">'+(n.pinned?"📌 ":"")+esc(n.title||"（無題）")+'</div>'+chip+'</div>'+inner+
-      '<div class="cmeta"><span>'+new Date(n.updatedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</span><span class="cactions"><button onclick="togglePin(\''+n.id+'\')">'+(n.pinned?"ピンを外す":"ピン留め")+'</button><button onclick="editNote(\''+n.id+'\')">編集</button><button onclick="delNote(\''+n.id+'\')">削除</button></span></div><span class="stamp">'+new Date(n.updatedAt).toLocaleDateString("ja-JP",{month:"numeric",day:"numeric"})+'</span></div>';
+      '<div class="cmeta"><span>'+new Date(n.updatedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</span><span class="stamp">'+new Date(n.updatedAt).toLocaleDateString("ja-JP",{month:"numeric",day:"numeric"})+'</span><span class="cactions"><button onclick="togglePin(\''+n.id+'\')">'+(n.pinned?"ピンを外す":"ピン留め")+'</button><button onclick="editNote(\''+n.id+'\')">編集</button><button onclick="delNote(\''+n.id+'\')">削除</button></span></div></div>';
   }).join("");
 }
 function itemHtml(n,i){
