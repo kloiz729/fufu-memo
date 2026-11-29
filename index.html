@@ -20,14 +20,14 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 16px 1
 .hrow{display:flex;align-items:center;gap:8px}
 h1{font-size:20px;margin:0;flex:1;display:flex;align-items:center;gap:9px;letter-spacing:.03em}
 .tape{display:inline-block;width:42px;height:15px;background:color-mix(in srgb,var(--accent) 42%,#fff3);border-left:2px dotted #fff9;border-right:2px dotted #fff9;transform:rotate(-4deg);border-radius:2px;flex:none}
-.iconbtn{border:1.5px solid var(--border);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;box-shadow:0 2px 0 var(--border);font-family:inherit;font-weight:700}
+.iconbtn{white-space:nowrap;border:1.5px solid var(--border);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;box-shadow:0 2px 0 var(--border);font-family:inherit;font-weight:700}
 .author-toggle{display:flex;background:var(--card);border:1.5px solid var(--border);border-radius:999px;overflow:hidden}
-.author-toggle button{border:0;background:transparent;padding:7px 12px;font-size:13px;cursor:pointer;color:var(--muted);font-family:inherit;font-weight:700}
+.author-toggle button{white-space:nowrap;border:0;background:transparent;padding:7px 12px;font-size:13px;cursor:pointer;color:var(--muted);font-family:inherit;font-weight:700}
 .author-toggle button.on-a{background:var(--a-color);color:#fff}
 .author-toggle button.on-b{background:var(--b-color);color:#fff}
 .search{width:100%;margin-top:10px;padding:10px 14px;border:1.5px solid var(--border);border-radius:999px;font-size:15px;background:var(--card);outline:none;font-family:inherit}
 .tabs{display:flex;gap:4px;padding:12px 16px 0;max-width:640px;margin:0 auto}
-.tabs button{flex:1;border:1.5px solid var(--border);border-bottom:none;background:#f3ead7;border-radius:12px 12px 0 0;padding:8px 6px 10px;font-size:13px;cursor:pointer;color:var(--muted);font-family:inherit;font-weight:700;transform:translateY(2px)}
+.tabs button{white-space:nowrap;flex:1;border:1.5px solid var(--border);border-bottom:none;background:#f3ead7;border-radius:12px 12px 0 0;padding:8px 6px 10px;font-size:13px;cursor:pointer;color:var(--muted);font-family:inherit;font-weight:700;transform:translateY(2px)}
 .tabs button.on{background:var(--card);color:var(--text);transform:translateY(0);padding-bottom:12px}
 .quick{display:flex;gap:8px;padding:12px;max-width:608px;margin:0 16px;background:var(--card);border:1.5px solid var(--border);border-radius:0 0 14px 14px}
 @media(min-width:672px){.quick{margin:0 auto}}
@@ -45,7 +45,7 @@ main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
 .cmeta{font-size:11px;color:var(--muted);margin-top:8px;display:flex;gap:10px;align-items:center}
 .cactions{margin-left:auto;display:flex;gap:6px}
 .cactions button{border:0;background:transparent;font-size:12px;color:var(--muted);cursor:pointer;padding:2px 4px;font-family:inherit}
-.stamp{position:absolute;right:12px;bottom:36px;font-size:10px;color:#b0563a;opacity:.7;border:1.5px solid #b0563a;border-radius:4px;padding:1px 5px;transform:rotate(-6deg);letter-spacing:.05em;pointer-events:none}
+.stamp{white-space:nowrap;position:absolute;right:12px;bottom:36px;font-size:10px;color:#b0563a;opacity:.7;border:1.5px solid #b0563a;border-radius:4px;padding:1px 5px;transform:rotate(-6deg);letter-spacing:.05em;pointer-events:none}
 .progress{height:9px;background:#f0e7d2;border:1px solid var(--border);border-radius:99px;overflow:hidden;margin:10px 0 4px}
 .progress i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--accent),var(--accent) 7px,color-mix(in srgb,var(--accent) 70%,#fff) 7px,color-mix(in srgb,var(--accent) 70%,#fff) 14px)}
 .catlabel{display:inline-block;font-size:12px;color:var(--text);margin:12px 0 2px;font-weight:700;background:linear-gradient(transparent 58%,var(--accent-soft) 58%);padding:0 6px 1px}
@@ -74,14 +74,31 @@ main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
 .ghostbtn{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:999px;background:#fffef9;font-size:15px;cursor:pointer;margin-top:10px;font-family:inherit;font-weight:700;color:var(--text)}
 .typepick{display:flex;gap:10px}
 .typepick button{flex:1;padding:14px;border:1.5px dashed #d8c9a8;background:#fffef9;border-radius:14px;font-size:15px;cursor:pointer;font-family:inherit;font-weight:700}
-.paircode{font-size:28px;letter-spacing:6px;font-weight:800;text-align:center;background:var(--accent-soft);border:2px dashed color-mix(in srgb,var(--accent) 55%,#fff);border-radius:14px;padding:14px;margin:10px 0;transform:rotate(-.5deg)}
+.paircode{font-size:21px;letter-spacing:.14em;white-space:nowrap;overflow:hidden;font-weight:800;text-align:center;background:var(--accent-soft);border:2px dashed color-mix(in srgb,var(--accent) 55%,#fff);border-radius:14px;padding:14px;margin:10px 0;transform:rotate(-.5deg)}
 .swatches{display:flex;gap:10px;margin-top:6px}
 .swatches button{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--border);cursor:pointer}
 .swatches button.on{box-shadow:0 0 0 3px var(--text)}
 .note{font-size:12px;color:var(--muted);line-height:1.7}
 .empty{text-align:center;color:var(--muted);padding:52px 10px;font-size:14px;line-height:2}
 .empty .big{font-size:40px;display:block}
-#sync{font-size:11px;color:var(--muted)}
+#sync{font-size:11px;color:var(--muted);white-space:nowrap}
+.densitybtn{flex:none!important}
+body.compact main{padding-top:10px}
+body.compact .card{padding:9px 11px 8px;margin-bottom:8px;border-radius:12px}
+body.compact .card.pinned{margin-top:14px}
+body.compact .ctitle{font-size:14px}
+body.compact .cbody{font-size:12.5px;line-height:1.6;background-image:none;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+body.compact .item{padding:4px 2px}
+body.compact .itext{font-size:13.5px}
+body.compact .box{width:18px;height:18px;font-size:12px;border-radius:5px}
+body.compact .stamp{display:none}
+body.compact .cmeta{margin-top:5px}
+body.compact .progress{margin:6px 0 2px;height:7px}
+body.compact .catlabel{margin:7px 0 1px}
+body.compact .chip{font-size:10px;padding:2px 7px}
+body.compact .addrow input{padding:6px 10px;font-size:13px}
+body.compact .quick{padding:9px}
+
 </style>
 </head>
 <body>
@@ -102,6 +119,7 @@ main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
   <button data-tab="all" class="on" onclick="setTab('all')">すべて</button>
   <button data-tab="memo" onclick="setTab('memo')">メモ</button>
   <button data-tab="list" onclick="setTab('list')">買い物・TODO</button>
+  <button class="densitybtn" id="densityBtn" onclick="toggleDensity()">一覧表示</button>
 </div>
 <div class="quick">
   <input id="quickInput" placeholder="メモを書く…（そのまま保存でOK）" onkeydown="if(event.key==='Enter')quickSave()">
@@ -113,7 +131,7 @@ main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
 <div class="sheet" id="quickSheet" onclick="if(event.target===this)closeSheet('quickSheet')">
   <div class="panel">
     <h2>さっと書く</h2>
-    <textarea id="quickText" placeholder="書きたいことをそのまま書く。タイトルは最初の行から自動でつきます。&#10;リストにしたいときは1行に1つ書いて「リストとして保存」。"></textarea>
+    <textarea id="quickText" placeholder="1行目がタイトルになります。&#10;リストは1行に1つ書いてください。"></textarea>
     <button class="bigbtn" onclick="quickSheetSave('memo')">メモとして保存</button>
     <button class="ghostbtn" onclick="quickSheetSave('list')">リストとして保存（1行＝1項目）</button>
     <button class="ghostbtn" onclick="closeSheet('quickSheet');openSheet('typeSheet')">タイトルを指定して作る</button>
@@ -154,12 +172,12 @@ main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
 <div class="sheet" id="shareSheet" onclick="if(event.target===this)closeSheet('shareSheet')">
   <div class="panel">
     <h2>ふたりで共有</h2>
-    <p class="note">このペアコードを、相手の端末でも入力すると同じメモが見られます。コードは2人だけの秘密にしてください（コードを知っている人はメモを見られます）。</p>
+    <p class="note">このコードを相手の端末で入力すると、同じメモが見られます。コードは2人以外に教えないでください。</p>
     <div class="paircode" id="pairCodeView"></div>
     <button class="ghostbtn" onclick="copyCode()">ペアコードをコピー</button>
     <button class="ghostbtn" onclick="copyJoinLink()">参加リンクをコピー（開くと自動で参加）</button>
     <button class="ghostbtn" onclick="rotateCode()" style="color:#c0392b;border-color:#e5b4ac">ペアコードを作り直す（旧コードは無効になります）</button>
-    <p class="note">作り直すと、今のメモはそのまま新しいコードに移ります。相手の端末では、新しいコード（または参加リンク）で参加し直す必要があります。コードが漏れた疑いがあるときだけ使ってください。</p>
+    <p class="note">メモはそのまま新しいコードに移ります。相手は新しいコードで参加し直してください。</p>
     <label>相手のコードで参加する</label>
     <input type="text" id="joinCode" placeholder="ペアコードを入力" style="text-transform:uppercase">
     <button class="bigbtn" onclick="joinSpace()">このコードに参加</button>
@@ -194,15 +212,21 @@ let state = loadLocal() || freshState();
 let editingId = null, editingType = "memo";
 let saveTimer = null, syncing = false;
 
-function freshState(){ return {pairCode: genCode(), author:"a", notes:[], deleted:{}, settings:{theme:"coral", labelA:"わたし", labelB:"つま"}}; }
+function freshState(){ return {pairCode: genCode(), author:"a", notes:[], deleted:{}, settings:{theme:"coral", labelA:"わたし", labelB:"つま", density:"normal"}}; }
 function genCode(){ let s=""; for(let i=0;i<10;i++) s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]; return s; }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
 function loadLocal(){ try{ return JSON.parse(localStorage.getItem("fufu-memo-v1")); }catch(e){ return null; } }
 function saveLocal(){ localStorage.setItem("fufu-memo-v1", JSON.stringify(state)); }
 function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
+function toggleDensity(){
+  state.settings.density = state.settings.density==="compact" ? "normal" : "compact";
+  saveLocal(); applyTheme(); schedulePush();
+}
 function applyTheme(){
   const t = THEMES[state.settings.theme] || THEMES.coral;
+  document.body.classList.toggle("compact", state.settings.density==="compact");
+  const db = document.getElementById("densityBtn"); if(db) db.textContent = state.settings.density==="compact" ? "標準表示" : "一覧表示";
   document.documentElement.style.setProperty("--accent", t.a);
   document.documentElement.style.setProperty("--accent-soft", t.soft);
   document.documentElement.style.setProperty("--bg", t.bg);
@@ -230,7 +254,7 @@ function render(){
   applyTheme();
   const el = document.getElementById("list");
   const notes = visibleNotes();
-  if(!notes.length){ el.innerHTML = '<div class="empty"><span class="big">🧲</span>冷蔵庫はまだ空っぽです。<br>右下の＋から、最初のメモを貼ってみてください。</div>'; return; }
+  if(!notes.length){ el.innerHTML = '<div class="empty">まだメモがありません。</div>'; return; }
   el.innerHTML = notes.map(n=>{
     const chip = '<span class="chip '+n.author+'">'+esc(n.author==="a"?state.settings.labelA:state.settings.labelB)+'</span>';
     let inner = "";
