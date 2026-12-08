@@ -27,13 +27,13 @@ h1{font-size:20px;margin:0;flex:1;display:flex;align-items:center;gap:9px;letter
 .author-toggle button{white-space:nowrap;border:0;background:transparent;padding:7px 12px;font-size:13px;cursor:pointer;color:var(--muted);font-family:inherit;font-weight:700}
 .author-toggle button.on-a{background:var(--a-color);color:#fff}
 .author-toggle button.on-b{background:var(--b-color);color:#fff}
-.search{width:100%;margin-top:10px;padding:10px 14px;border:1.5px solid var(--border);border-radius:999px;font-size:15px;background:var(--card);outline:none;font-family:inherit}
+.search{width:100%;margin-top:10px;padding:10px 14px;border:1.5px solid var(--border);border-radius:999px;font-size:16px;background:var(--card);outline:none;font-family:inherit}
 .tabs{display:flex;gap:4px;padding:12px 16px 0;max-width:640px;margin:0 auto}
 .tabs button{white-space:nowrap;flex:1;border:1.5px solid var(--border);border-bottom:none;background:#f3ead7;border-radius:12px 12px 0 0;padding:8px 6px 10px;font-size:13px;cursor:pointer;color:var(--muted);font-family:inherit;font-weight:700;transform:translateY(2px)}
 .tabs button.on{background:var(--card);color:var(--text);transform:translateY(0);padding-bottom:12px}
 .quick{display:flex;gap:8px;padding:12px;max-width:608px;margin:0 16px;background:var(--card);border:1.5px solid var(--border);border-radius:0 0 14px 14px}
 @media(min-width:672px){.quick{margin:0 auto}}
-.quick input{flex:1;min-width:0;padding:11px 13px;border:1.5px dashed #d8c9a8;border-radius:10px;font-size:15px;background:#fffef9;outline:none;font-family:inherit}
+.quick input{flex:1;min-width:0;padding:11px 13px;border:1.5px dashed #d8c9a8;border-radius:10px;font-size:16px;background:#fffef9;outline:none;font-family:inherit}
 .quick button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:0 18px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 60%,#000)}
 main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
 .card{position:relative;background:var(--card);border:1.5px solid var(--border);border-radius:6px 16px 16px 16px;padding:14px;margin-bottom:16px;box-shadow:0 2px 0 #e7dcc4,0 8px 18px rgba(138,122,85,.07)}
@@ -59,7 +59,7 @@ main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
 .itext{flex:1;font-size:15px;word-break:break-word}
 .icat{font-size:11px;border:1px solid var(--border);border-radius:99px;padding:2px 7px;background:#f7efdb;color:#8a7a55}
 .addrow{display:flex;gap:8px;margin-top:10px}
-.addrow input{flex:1;min-width:0;padding:9px 12px;border:1.5px dashed #d8c9a8;border-radius:10px;font-size:14px;outline:none;background:#fffef9;font-family:inherit}
+.addrow input{flex:1;min-width:0;padding:9px 12px;border:1.5px dashed #d8c9a8;border-radius:10px;font-size:16px;outline:none;background:#fffef9;font-family:inherit}
 .addrow select{border:1.5px solid var(--border);border-radius:10px;background:var(--card);font-size:12px;font-family:inherit}
 .addrow button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:0 14px;font-size:14px;cursor:pointer;font-family:inherit;font-weight:700}
 .bought{margin-top:8px;font-size:12px;color:var(--muted);cursor:pointer;font-weight:700}
@@ -70,7 +70,7 @@ main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
 .panel{background:var(--card);width:100%;max-width:640px;border-radius:22px 22px 0 0;border-top:3px dashed var(--border);padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
 .panel h2{margin:0 0 12px;font-size:17px}
 .panel label{font-size:12px;color:var(--muted);display:block;margin:12px 0 4px;font-weight:700}
-.panel input[type=text],.panel textarea,.panel select{width:100%;padding:11px 12px;border:1.5px solid var(--border);border-radius:12px;font-size:15px;outline:none;background:#fffef9;font-family:inherit}
+.panel input[type=text],.panel textarea,.panel select{width:100%;padding:11px 12px;border:1.5px solid var(--border);border-radius:12px;font-size:16px;outline:none;background:#fffef9;font-family:inherit}
 .panel textarea{min-height:110px;resize:vertical;line-height:1.7}
 .bigbtn{width:100%;padding:13px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px;font-family:inherit;box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 60%,#000)}
 .ghostbtn{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:999px;background:#fffef9;font-size:15px;cursor:pointer;margin-top:10px;font-family:inherit;font-weight:700;color:var(--text)}
@@ -255,7 +255,23 @@ function visibleNotes(){
     return (n.title+" "+(n.body||"")+" "+(n.items||[]).map(i=>i.text).join(" ")).toLowerCase().includes(q);
   }).sort((x,y)=> (y.pinned-x.pinned) || (y.updatedAt-x.updatedAt));
 }
+let renderDeferred = false;
 function render(){
+  // 入力中に一覧を再描画すると、入力欄ごとDOMが作り直されて
+  // iOSでフォーカスが外れキーボードが閉じてしまう。
+  // 入力欄（リスト内の追加欄・編集シート内）にフォーカスがある間は
+  // 再描画を保留し、フォーカスが外れた時点でまとめて描画する。
+  const ae = document.activeElement;
+  // 再描画で作り直されるのは #list の中だけなので、そこの入力欄に
+  // フォーカスがあるときだけ保留する（シート内や上部の入力欄は対象外）
+  const listEl = document.getElementById("list");
+  if(ae && listEl && listEl.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){
+    if(!renderDeferred){
+      renderDeferred = true;
+      ae.addEventListener("blur", ()=>{ renderDeferred = false; render(); }, {once:true});
+    }
+    return;
+  }
   applyTheme();
   const el = document.getElementById("list");
   const notes = visibleNotes();
@@ -291,7 +307,7 @@ function commit(){ saveLocal(); render(); schedulePush(); }
 function toggleItem(nid,iid){ const n=state.notes.find(x=>x.id===nid); const i=n.items.find(x=>x.id===iid); i.done=!i.done; touch(n); commit(); }
 function togglePin(nid){ const n=state.notes.find(x=>x.id===nid); n.pinned=!n.pinned; touch(n); commit(); }
 function delNote(nid){ if(!confirm("このメモを削除しますか？")) return; state.notes = state.notes.filter(x=>x.id!==nid); state.deleted[nid]=Date.now(); commit(); }
-function addItem(nid){ const inp=document.getElementById("add-"+nid); const cat=document.getElementById("cat-"+nid); const v=inp.value.trim(); if(!v) return; const n=state.notes.find(x=>x.id===nid); n.items.push({id:uid(),text:v,done:false,category:cat.value}); touch(n); commit(); }
+function addItem(nid){ const inp=document.getElementById("add-"+nid); const cat=document.getElementById("cat-"+nid); const v=inp.value.trim(); if(!v) return; const n=state.notes.find(x=>x.id===nid); n.items.push({id:uid(),text:v,done:false,category:cat.value}); touch(n); inp.blur(); commit(); }
 function autoTitle(text, fallback){
   const first = (text||"").split("\n").map(s=>s.trim()).filter(Boolean)[0] || "";
   if(!first) return fallback;
@@ -441,6 +457,7 @@ async function pull(force){
 }
 function merge(remote){
   if(!remote) return;
+  const before = JSON.stringify({notes:state.notes, deleted:state.deleted, settings:state.settings});
   const byId = new Map(state.notes.map(n=>[n.id,n]));
   (remote.notes||[]).forEach(rn=>{ const ln=byId.get(rn.id); if(!ln || rn.updatedAt>ln.updatedAt) byId.set(rn.id, rn); });
   const deleted = {...state.deleted, ...(remote.deleted||{})};
@@ -448,6 +465,9 @@ function merge(remote){
   state.notes = [...byId.values()];
   state.deleted = deleted;
   if(remote.settings) state.settings = remote.settings;
+  // 10秒ごとの定期同期で内容に変化がないときは再描画しない
+  // （再描画が入力中のフォーカス／キーボードを奪う原因になるため）
+  if(JSON.stringify({notes:state.notes, deleted:state.deleted, settings:state.settings}) === before) return;
   saveLocal(); render();
 }
 function schedulePush(){ if(!CONFIGURED) return; clearTimeout(saveTimer); saveTimer=setTimeout(push, 1200); }
