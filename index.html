@@ -51,14 +51,14 @@ main{padding:16px 16px 10px;max-width:640px;margin:0 auto}
 .progress{height:9px;background:#f0e7d2;border:1px solid var(--border);border-radius:99px;overflow:hidden;margin:10px 0 4px}
 .progress i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--accent),var(--accent) 7px,color-mix(in srgb,var(--accent) 70%,#fff) 7px,color-mix(in srgb,var(--accent) 70%,#fff) 14px)}
 .catlabel{display:inline-block;font-size:12px;color:var(--text);margin:12px 0 2px;font-weight:700;background:linear-gradient(transparent 58%,var(--accent-soft) 58%);padding:0 6px 1px}
-.item{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px dotted #e9dcbc;cursor:pointer}
+.item{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px dotted #e9dcbc;cursor:pointer}
 .item:last-child{border-bottom:0}
 .box{width:22px;height:22px;border:2px solid #cbbd9d;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;color:#d0563a;font-size:15px;font-weight:800;background:#fffef9;transform:rotate(-1.5deg)}
 .item.done .box{background:var(--accent-soft);border-color:var(--accent)}
 .item.done .itext{text-decoration:line-through;text-decoration-color:#d0563a;text-decoration-thickness:1.5px;color:var(--muted)}
 .itext{flex:1;font-size:15px;word-break:break-word}
-.icat{font-size:11px;border:1px solid var(--border);border-radius:99px;padding:2px 7px;background:#f7efdb;color:#8a7a55;white-space:nowrap}
-.icat.empty{background:transparent;border-style:dashed;color:var(--muted);opacity:.75}
+.icat{font-size:11px;border:1px solid var(--border);border-radius:99px;padding:1px 7px;background:#f7efdb;color:#8a7a55;white-space:nowrap;line-height:1.5;align-self:center}
+.icat.empty{background:transparent;border:1px dashed var(--border);color:var(--muted);opacity:.6;font-size:13px;line-height:1;width:20px;height:20px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
 .tagrow{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
 .tagrow-label{font-size:11px;color:var(--muted)}
 .tagchip{border:1.5px solid var(--border);background:var(--card);border-radius:999px;padding:4px 11px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--muted);font-weight:700}
@@ -306,7 +306,7 @@ function itemHtml(n,i){
   const cat = i.category||"";
   const tag = cat
     ? '<span class="icat" onclick="event.stopPropagation();openTagEdit(\''+n.id+'\',\''+i.id+'\')">'+esc(cat)+'</span>'
-    : '<span class="icat empty" onclick="event.stopPropagation();openTagEdit(\''+n.id+'\',\''+i.id+'\')">＋タグ</span>';
+    : '<span class="icat empty" onclick="event.stopPropagation();openTagEdit(\''+n.id+'\',\''+i.id+'\')">＋</span>';
   let html = '<div class="item'+(i.done?" done":"")+'" onclick="toggleItem(\''+n.id+'\',\''+i.id+'\')"><span class="box">'+(i.done?"✓":"")+'</span><span class="itext">'+esc(i.text)+'</span>'+tag+'</div>';
   if(tagEditKey === n.id+":"+i.id){
     html += '<div class="tagedit"><button class="tagchip'+(cat===""?" on":"")+'" onclick="setItemTag(\''+n.id+'\',\''+i.id+'\',\'\')">なし</button>'+CATS.map(c=>'<button class="tagchip'+(cat===c?" on":"")+'" onclick="setItemTag(\''+n.id+'\',\''+i.id+'\',\''+c+'\')">'+c+'</button>').join("")+'</div>';
