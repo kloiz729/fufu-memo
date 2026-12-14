@@ -105,7 +105,29 @@ body.compact .catlabel{margin:7px 0 1px}
 body.compact .chip{font-size:10px;padding:2px 7px}
 body.compact .addrow input{padding:6px 10px;font-size:13px}
 body.compact .quick{padding:9px}
-
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.photos.single{grid-template-columns:1fr}
+.photo-thumb{position:relative;aspect-ratio:1;border:1.5px solid var(--border);border-radius:10px;overflow:hidden;background:#f7efdb;cursor:pointer}
+.photos.single .photo-thumb{aspect-ratio:4/3}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.6;color:var(--muted);padding:6px}
+body.compact .photos{grid-template-columns:repeat(4,1fr)}
+body.compact .photos.single{grid-template-columns:repeat(2,1fr)}
+.editphotos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.editphotos:empty{display:none}
+.editphotos .photo-thumb{cursor:default}
+.photoremove{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(61,56,49,.78);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.photobtn{border-style:dashed;margin-top:8px}
+#photoMsg{margin-top:6px;color:#c0392b}
+#photoMsg:empty{display:none}
+#photoViewer{position:fixed;inset:0;background:rgba(24,19,14,.95);display:none;z-index:60;flex-direction:column}
+#photoViewer.open{display:flex}
+.viewerclose{align-self:flex-end;margin:calc(10px + env(safe-area-inset-top)) 14px 0;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1;cursor:pointer;flex:none}
+#viewerBody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}
+#viewerBody img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.viewerph{color:#e8ddd0;font-size:14px;line-height:1.9;text-align:center}
+.viewernav{display:flex;align-items:center;justify-content:space-between;padding:8px 18px calc(16px + env(safe-area-inset-bottom));color:#e8ddd0;font-size:13px;flex:none}
+.viewernav button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;cursor:pointer;font-family:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -144,7 +166,7 @@ body.compact .quick{padding:9px}
     <textarea id="quickText" placeholder="1行目がタイトルになります。&#10;リストは1行に1つ書いてください。"></textarea>
     <button class="bigbtn" onclick="quickSheetSave('memo')">メモとして保存</button>
     <button class="ghostbtn" onclick="quickSheetSave('list')">リストとして保存（1行＝1項目）</button>
-    <button class="ghostbtn" onclick="closeSheet('quickSheet');openSheet('typeSheet')">タイトルを指定して作る</button>
+    <button class="ghostbtn" onclick="closeSheet('quickSheet');openSheet('typeSheet')">タイトルや写真を指定して作る</button>
     <button class="ghostbtn" onclick="closeSheet('quickSheet')">やめる</button>
   </div>
 </div>
@@ -172,6 +194,13 @@ body.compact .quick{padding:9px}
     <div id="itemsField" style="display:none">
       <label>項目（1行に1つ）</label>
       <textarea id="fItems" placeholder="牛乳&#10;卵"></textarea>
+    </div>
+    <div id="photoField">
+      <label>写真</label>
+      <div class="editphotos" id="editPhotos"></div>
+      <button type="button" class="ghostbtn photobtn" onclick="document.getElementById('photoInput').click()">📷 写真を追加</button>
+      <input type="file" id="photoInput" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0" onchange="onPhotoFiles(this)">
+      <div class="note" id="photoMsg"></div>
     </div>
     <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)"><input type="checkbox" id="fPinned" style="width:18px;height:18px"> ピン留めする</label>
     <button class="bigbtn" onclick="saveNote()">保存</button>
@@ -207,6 +236,16 @@ body.compact .quick{padding:9px}
     <input type="text" id="labelB">
     <button class="bigbtn" onclick="saveSettings()">保存</button>
     <button class="ghostbtn" onclick="closeSheet('settingsSheet')">閉じる</button>
+  </div>
+</div>
+
+<div id="photoViewer" onclick="if(event.target===this)closePhoto()">
+  <button class="viewerclose" onclick="closePhoto()" aria-label="閉じる">×</button>
+  <div id="viewerBody"></div>
+  <div class="viewernav">
+    <button id="viewerPrev" onclick="stepPhoto(-1)">‹ 前へ</button>
+    <span id="viewerCount"></span>
+    <button id="viewerNext" onclick="stepPhoto(1)">次へ ›</button>
   </div>
 </div>
 
@@ -293,14 +332,19 @@ function render(){
       inner += items.filter(i=>!i.done).map(i=>itemHtml(n,i)).join("");
       const bought = items.filter(i=>i.done);
       if(bought.length) inner += '<details><summary class="bought">買えたもの（'+bought.length+'件）</summary>'+bought.map(i=>itemHtml(n,i)).join("")+'</details>';
+      inner += photosHtml(n);
       inner += '<div class="addrow"><input id="add-'+n.id+'" placeholder="項目を追加" onkeydown="if(event.key===\'Enter\')addItem(\''+n.id+'\')"><button onclick="addItem(\''+n.id+'\')">追加</button></div>';
       inner += '<div class="tagrow" id="tagrow-'+n.id+'"><span class="tagrow-label">タグ（任意）</span>'+CATS.map(c=>'<button class="tagchip'+(pendingTag[n.id]===c?" on":"")+'" data-cat="'+c+'" onclick="togglePendingTag(\''+n.id+'\',\''+c+'\')">'+c+'</button>').join("")+'</div>';
-    } else if(n.body){
-      inner += '<div class="cbody">'+esc(n.body)+'</div>';
+    } else {
+      if(n.body) inner += '<div class="cbody">'+esc(n.body)+'</div>';
+      inner += photosHtml(n);
     }
     return '<div class="card'+(n.pinned?" pinned":"")+'"><div class="ctop"><div class="ctitle">'+(n.pinned?"📌 ":"")+esc(n.title||"（無題）")+'</div>'+chip+'</div>'+inner+
-      '<div class="cmeta"><span>'+new Date(n.updatedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</span><span class="stamp">'+new Date(n.updatedAt).toLocaleDateString("ja-JP",{month:"numeric",day:"numeric"})+'</span><span class="cactions"><button onclick="togglePin(\''+n.id+'\')">'+(n.pinned?"ピンを外す":"ピン留め")+'</button><button onclick="editNote(\''+n.id+'\')">編集</button><button onclick="delNote(\''+n.id+'\')">削除</button></span></div></div>';
+      '<div class="cmeta"><span>'+new Date(n.updatedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</span><span class="stamp">'+new Date(n.updatedAt).toLocaleDateString("ja-JP",{month:"numeric",day:"numeric"})+'</span><span class="cactions"><button onclick="togglePin(\''+n.id+'\')">'+(n.pinned?"ピンを外す":"ピン留め")+'</button><button onclick="editNote(\''+n.id+'\',true)">📷写真</button><button onclick="editNote(\''+n.id+'\')">編集</button><button onclick="delNote(\''+n.id+'\')">削除</button></span></div></div>';
   }).join("");
+  // 写真は非同期に読み込み、終わったものから該当サムネイルだけ差し替える
+  // （一覧全体を再描画すると入力中のフォーカスを奪うため）
+  hydratePhotos(el);
 }
 function itemHtml(n,i){
   const cat = i.category||"";
@@ -324,7 +368,15 @@ function touch(n){ n.updatedAt = Date.now(); }
 function commit(){ saveLocal(); render(); schedulePush(); }
 function toggleItem(nid,iid){ const n=state.notes.find(x=>x.id===nid); const i=n.items.find(x=>x.id===iid); i.done=!i.done; touch(n); commit(); }
 function togglePin(nid){ const n=state.notes.find(x=>x.id===nid); n.pinned=!n.pinned; touch(n); commit(); }
-function delNote(nid){ if(!confirm("このメモを削除しますか？")) return; state.notes = state.notes.filter(x=>x.id!==nid); state.deleted[nid]=Date.now(); commit(); }
+function delNote(nid){
+  if(!confirm("このメモを削除しますか？")) return;
+  const n = state.notes.find(x=>x.id===nid);
+  const photoIds = n ? notePhotos(n).map(p=>p.id) : [];
+  state.notes = state.notes.filter(x=>x.id!==nid); state.deleted[nid]=Date.now();
+  saveLocal(); render();
+  // 写真行の削除は「削除待ち」に積んでおき、文書の同期が成功したあとに行う
+  queuePhotoDeletions(photoIds).then(schedulePush, schedulePush);
+}
 function addItem(nid){ const inp=document.getElementById("add-"+nid); const v=inp.value.trim(); if(!v) return; const n=state.notes.find(x=>x.id===nid); n.items.push({id:uid(),text:v,done:false,category:pendingTag[nid]||""}); pendingTag[nid]=""; touch(n); inp.blur(); commit(); }
 function autoTitle(text, fallback){
   const first = (text||"").split("\n").map(s=>s.trim()).filter(Boolean)[0] || "";
@@ -361,12 +413,28 @@ function quickSheetSave(type){
   document.getElementById("quickText").value="";
   closeSheet('quickSheet'); commit();
 }
-function newNote(type){ closeSheet("typeSheet"); editingId=null; editingType=type; document.getElementById("editTitle").textContent = type==="list"?"リストを作る":"メモを書く"; document.getElementById("fTitle").value=""; document.getElementById("fBody").value=""; document.getElementById("fItems").value=""; document.getElementById("fPinned").checked=false; document.getElementById("bodyField").style.display = type==="memo"?"":"none"; document.getElementById("itemsField").style.display = type==="list"?"":"none"; openSheet("editSheet"); }
-function editNote(nid){ const n=state.notes.find(x=>x.id===nid); editingId=nid; editingType=n.type; document.getElementById("editTitle").textContent="編集"; document.getElementById("fTitle").value=n.title||""; document.getElementById("fBody").value=n.body||""; document.getElementById("fItems").value=(n.items||[]).map(i=>i.text).join("\n"); document.getElementById("fPinned").checked=!!n.pinned; document.getElementById("bodyField").style.display = n.type==="memo"?"":"none"; document.getElementById("itemsField").style.display = n.type==="list"?"":"none"; openSheet("editSheet"); }
-function saveNote(){
+function newNote(type){ closeSheet("typeSheet"); editingId=null; editingType=type; document.getElementById("editTitle").textContent = type==="list"?"リストを作る":"メモを書く"; document.getElementById("fTitle").value=""; document.getElementById("fBody").value=""; document.getElementById("fItems").value=""; document.getElementById("fPinned").checked=false; document.getElementById("bodyField").style.display = type==="memo"?"":"none"; document.getElementById("itemsField").style.display = type==="list"?"":"none"; startEditPhotos([]); openSheet("editSheet"); }
+function editNote(nid, focusPhotos){ const n=state.notes.find(x=>x.id===nid); if(!n) return; editingId=nid; editingType=n.type; document.getElementById("editTitle").textContent="編集"; document.getElementById("fTitle").value=n.title||""; document.getElementById("fBody").value=n.body||""; document.getElementById("fItems").value=(n.items||[]).map(i=>i.text).join("\n"); document.getElementById("fPinned").checked=!!n.pinned; document.getElementById("bodyField").style.display = n.type==="memo"?"":"none"; document.getElementById("itemsField").style.display = n.type==="list"?"":"none"; startEditPhotos(notePhotos(n)); openSheet("editSheet"); if(focusPhotos) setTimeout(()=>document.getElementById("photoField").scrollIntoView({block:"center"}), 60); }
+async function saveNote(){
+  if(_savingNote) return; // 写真保存中の二重タップでメモが増えないように
+  if(_photoBusyFor && _photoBusyFor===_editSession){ alert("写真の準備中です。少し待ってから保存してください"); return; }
+  _savingNote = true;
+  try{
   const title=document.getElementById("fTitle").value.trim();
+  // 追加した写真は先に端末内（IndexedDB）へ「未アップロード」として保存する。
+  // オフラインや同期失敗でも失われず、次の同期で自動で送り直される。
+  const space = await rowIdFor(state.pairCode);
+  for(const [id,blob] of editingNewBlobs){
+    if(!editingPhotos.some(p=>p.id===id)) continue;
+    const rec = {id, space, bytes:await blobBytes(blob), pending:true};
+    try{ await photoPut(rec); }catch(e){ _memPhotos.set(id, rec); }
+  }
+  const photos = editingPhotos.map(p=>({id:p.id, w:p.w, h:p.h}));
+  let removedIds = [];
   if(editingId){
     const n=state.notes.find(x=>x.id===editingId);
+    if(!n){ closeSheet("editSheet"); return; }
+    removedIds = notePhotos(n).filter(p=>!photos.some(q=>q.id===p.id)).map(p=>p.id);
     n.title=title; n.pinned=document.getElementById("fPinned").checked;
     if(n.type==="memo") n.body=document.getElementById("fBody").value;
     if(n.type==="list"){
@@ -374,14 +442,18 @@ function saveNote(){
       const old=n.items||[];
       n.items = lines.map(t=>{ const m=old.find(o=>o.text===t); return m||{id:uid(),text:t,done:false,category:""}; });
     }
+    n.photos = photos;
     touch(n);
   } else {
-    const n={id:uid(),type:editingType,title,body:"",items:[],pinned:document.getElementById("fPinned").checked,author:state.author,createdAt:Date.now(),updatedAt:Date.now()};
+    const n={id:uid(),type:editingType,title,body:"",items:[],photos,pinned:document.getElementById("fPinned").checked,author:state.author,createdAt:Date.now(),updatedAt:Date.now()};
     if(editingType==="memo") n.body=document.getElementById("fBody").value;
     if(editingType==="list") n.items=document.getElementById("fItems").value.split("\n").map(s=>s.trim()).filter(Boolean).map(t=>({id:uid(),text:t,done:false,category:""}));
     state.notes.unshift(n);
   }
+  editingNewBlobs = new Map();
+  if(removedIds.length) await queuePhotoDeletions(removedIds).catch(()=>{});
   closeSheet("editSheet"); commit();
+  } finally { _savingNote = false; }
 }
 function saveSettings(){
   state.settings.labelA = document.getElementById("labelA").value.trim()||"わたし";
@@ -391,33 +463,69 @@ function saveSettings(){
 function copyCode(){ navigator.clipboard && navigator.clipboard.writeText(state.pairCode); alert("ペアコードをコピーしました"); }
 function copyJoinLink(){ const link = location.href.split("#")[0] + "#pair=" + state.pairCode; navigator.clipboard && navigator.clipboard.writeText(link); alert("参加リンクをコピーしました。このリンクを知っている人は参加できるので、2人だけで共有してください"); }
 async function rotateCode(){
-  if(!confirm("ペアコードを作り直しますか？\n・今のメモはそのまま移ります\n・旧コードは使えなくなります\n・相手の端末では新しいコードで参加し直す必要があります")) return;
-  if(!CONFIGURED){ state.pairCode = genCode(); saveLocal(); openSheet('shareSheet'); render(); return; }
+  if(!confirm("ペアコードを作り直しますか？\n・今のメモと写真はそのまま移ります\n・旧コードは使えなくなります\n・相手の端末では新しいコードで参加し直す必要があります")) return;
   const oldCode = state.pairCode;
   const newCode = genCode();
+  if(!CONFIGURED){
+    // ローカルのみでも写真キャッシュの付け先を新コードに合わせる
+    const oldSpace = await rowIdFor(oldCode), newSpace = await rowIdFor(newCode);
+    for(const r of await photoMetaAll().catch(()=>[])) if(r.space===oldSpace){ r.space=newSpace; await photoPutMeta(r).catch(()=>{}); }
+    state.pairCode = newCode; saveLocal(); openSheet('shareSheet'); render(); return;
+  }
   setSync("コード移行中…");
+  while(syncing) await new Promise(r=>setTimeout(r, 200));
+  syncing = true; // 移行の途中で通常の同期が旧コードへ書き戻さないように
   try{
-    const newRid = await rowIdFor(newCode);
-    const enc = await encryptDoc(newCode, docData());
-    const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces", {method:"POST", headers:{...headers(),"Prefer":"resolution=merge-duplicates"}, body: JSON.stringify({id:newRid, data:enc, updated_at:new Date().toISOString()})});
+    // 写真は1枚ずつ別行にあるので、文書と一緒に全部を新コードで再暗号化して移す。
+    // 1枚でも取得・書き込みに失敗したら、コードを切り替える前に中止する
+    // （旧コードの行はそのまま残るので、メモも写真も失われない）。
+    const oldSpace = await rowIdFor(oldCode);
+    const photos = [], seen = new Set();
+    for(const n of state.notes) for(const p of notePhotos(n)) if(!seen.has(p.id)){ seen.add(p.id); photos.push(p); }
+    const bytesById = new Map();
+    for(const p of photos){
+      const rec = await photoGet(p.id).catch(()=>null);
+      if(rec && rec.space===oldSpace && rec.bytes && !rec.deleted){ bytesById.set(p.id, rec.bytes); continue; }
+      const data = await fetchRow(await photoRowIdFor(oldCode, p.id));
+      if(!data || !data.enc) throw new Error("photo-missing");
+      const bytes = await decryptBytes(oldCode, data);
+      bytesById.set(p.id, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength));
+    }
+    for(const p of photos){
+      const r = await postRow(await photoRowIdFor(newCode, p.id), await encryptBytes(newCode, new Uint8Array(bytesById.get(p.id))));
+      if(!r.ok) throw 0;
+    }
+    const r = await postRow(await rowIdFor(newCode), await encryptDoc(newCode, docData()));
     if(!r.ok) throw 0;
-    const oldRid = await rowIdFor(oldCode);
-    await fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(oldRid), {method:"DELETE", headers:headers()}).catch(()=>{});
-    await fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(oldCode), {method:"DELETE", headers:headers()}).catch(()=>{});
+    // ここまで全部書けてから切り替える。端末内の写真も新コード付けに直す
+    const newSpace = await rowIdFor(newCode);
+    const oldRecs = (await photoMetaAll().catch(()=>[])).filter(x=>x.space===oldSpace);
+    for(const p of photos) await photoPut({id:p.id, space:newSpace, bytes:bytesById.get(p.id), pending:false}).catch(()=>{});
     state.pairCode = newCode; saveLocal();
+    // 旧コードの文書・写真行は移行成功後に消す（失敗しても移行自体は成立）
+    await deleteRow(oldSpace).catch(()=>{});
+    await deleteRow(oldCode).catch(()=>{});
+    const oldPhotoIds = new Set([...photos.map(p=>p.id), ...oldRecs.filter(x=>x.deleted).map(x=>x.id)]);
+    for(const id of oldPhotoIds) await deleteRow(await photoRowIdFor(oldCode, id)).catch(()=>{});
+    for(const x of oldRecs) if(x.deleted && !seen.has(x.id)) await photoDel(x.id).catch(()=>{});
     document.getElementById("pairCodeView").textContent = newCode;
     setSync("同期済み（新コード）");
     alert("新しいペアコードに移行しました。相手には新しいコードか参加リンクを渡してください。");
   }catch(e){
     setSync("移行に失敗");
-    alert("移行に失敗しました。通信状態を確認して、もう一度お試しください（旧コードのまま変わっていません）。");
+    alert(e && e.message==="photo-missing"
+      ? "写真をすべて取得できなかったため、移行を中止しました（旧コードのまま変わっていません）。相手の端末の同期が終わってから、もう一度お試しください。"
+      : "移行に失敗しました。通信状態を確認して、もう一度お試しください（旧コードのまま変わっていません）。");
+  } finally {
+    syncing = false;
+    if(pushAgain){ pushAgain = false; schedulePush(); }
   }
 }
 function joinSpace(){
   const code=document.getElementById("joinCode").value.trim().toUpperCase();
   if(code.length<4) return alert("ペアコードを入力してください");
   if(!confirm("このコードのメモに切り替えますか？今の端末だけのメモは表示されなくなります（同期済みのものは相手側に残ります）。")) return;
-  state.pairCode=code; state.notes=[]; state.deleted={}; saveLocal(); closeSheet("shareSheet"); pull(true);
+  state.pairCode=code; state.notes=[]; state.deleted={}; _photoUrls.clear(); saveLocal(); render(); closeSheet("shareSheet"); pull(true);
 }
 
 /* ---- sync (Supabase REST, client-side encrypted) ---- */
@@ -425,31 +533,47 @@ function headers(){ return {"apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUP
 function docData(){ return {notes:state.notes, deleted:state.deleted, settings:state.settings}; }
 function setSync(t){ document.getElementById("sync").textContent=t; }
 let _keyCache = {};
-async function rowIdFor(code){
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fufu-memo-row:"+code));
+async function sha256Hex(s){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
+function rowIdFor(code){ return sha256Hex("fufu-memo-row:"+code); }
+// 写真行のIDもハッシュだけにする（ペアコードも写真IDも平文では送らない）
+function photoRowIdFor(code, photoId){ return sha256Hex("fufu-memo-photo:"+code+":"+photoId); }
 async function aesKeyFor(code){
   if(_keyCache[code]) return _keyCache[code];
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
   const key = await crypto.subtle.deriveKey({name:"PBKDF2", salt:new TextEncoder().encode("fufu-memo-v1"), iterations:100000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
   _keyCache[code] = key; return key;
 }
-function b64encode(bytes){ let s=""; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s); }
+function b64encode(bytes){
+  // 写真は数百KBになるので、1文字ずつではなく塊ごとに変換する
+  let s="";
+  for(let i=0;i<bytes.length;i+=0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+  return btoa(s);
+}
 function b64decode(str){ return Uint8Array.from(atob(str), c=>c.charCodeAt(0)); }
-async function encryptDoc(code, obj){
+async function encryptBytes(code, bytes){
   const key = await aesKeyFor(code);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
+  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, bytes);
   const packed = new Uint8Array(iv.length + ct.byteLength);
   packed.set(iv); packed.set(new Uint8Array(ct), iv.length);
   return {v:2, enc:b64encode(packed)};
 }
-async function decryptDoc(code, data){
+async function decryptBytes(code, data){
   const key = await aesKeyFor(code);
   const packed = b64decode(data.enc);
   const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:packed.slice(0,12)}, key, packed.slice(12));
-  return JSON.parse(new TextDecoder().decode(pt));
+  return new Uint8Array(pt);
+}
+function encryptDoc(code, obj){ return encryptBytes(code, new TextEncoder().encode(JSON.stringify(obj))); }
+async function decryptDoc(code, data){ return JSON.parse(new TextDecoder().decode(await decryptBytes(code, data))); }
+function postRow(id, data){
+  return fetch(SUPABASE_URL+"/rest/v1/memo_spaces", {method:"POST", headers:{...headers(),"Prefer":"resolution=merge-duplicates"}, body: JSON.stringify({id, data, updated_at:new Date().toISOString()})});
+}
+function deleteRow(id){
+  return fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(id), {method:"DELETE", headers:headers()});
 }
 async function fetchRow(id){
   const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces?id=eq."+encodeURIComponent(id)+"&select=data", {headers:headers()});
@@ -462,7 +586,7 @@ async function pull(force){
   try{
     const rid = await rowIdFor(state.pairCode);
     let data = await fetchRow(rid);
-    if(data && data.v===2){ merge(await decryptDoc(state.pairCode, data)); setSync("同期済み "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})); return; }
+    if(data && data.v===2){ merge(await decryptDoc(state.pairCode, data)); setSync("同期済み "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})); syncPhotosIfNeeded(); return; }
     if(!data){
       const legacy = await fetchRow(state.pairCode);
       if(legacy && legacy.notes){ merge(legacy); setSync("移行中…"); await push(); 
@@ -489,16 +613,313 @@ function merge(remote){
   saveLocal(); render();
 }
 function schedulePush(){ if(!CONFIGURED) return; clearTimeout(saveTimer); saveTimer=setTimeout(push, 1200); }
+let pushAgain = false, _lastPushAt = 0;
 async function push(){
-  if(!CONFIGURED || syncing) return; syncing=true;
+  if(!CONFIGURED) return;
+  // 写真のアップロード中など同期が長引く間に変更が入ったら、終わってからもう一度送る
+  if(syncing){ pushAgain = true; return; }
+  syncing = true; _lastPushAt = Date.now();
+  const code = state.pairCode;
   try{
-    const rid = await rowIdFor(state.pairCode);
-    const enc = await encryptDoc(state.pairCode, docData());
-    const r = await fetch(SUPABASE_URL+"/rest/v1/memo_spaces", {method:"POST", headers:{...headers(),"Prefer":"resolution=merge-duplicates"}, body: JSON.stringify({id:rid, data:enc, updated_at:new Date().toISOString()})});
-    if(r.ok) setSync("同期済み "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})); else setSync("同期エラー");
+    // 写真行を先に送ってから文書を送る（相手にメタデータだけ先に見えないように）。
+    // 写真が送れなくても文書は送り、写真は未アップロードのまま次回に再試行する。
+    const photosOk = await uploadPendingPhotos(code);
+    if(state.pairCode !== code) throw 0; // 同期中にコードが切り替わったら古い宛先へは書かない
+    const r = await postRow(await rowIdFor(code), await encryptDoc(code, docData()));
+    if(!r.ok){ setSync("同期エラー"); }
+    else{
+      // 取り外し・削除された写真は、文書の同期が成功したあとで消す
+      await processPhotoDeletions(code).catch(()=>{});
+      setSync(photosOk ? "同期済み "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}) : "写真は同期待ち（自動で再試行）");
+    }
   }catch(e){ setSync("オフライン"); }
-  syncing=false;
+  syncing = false;
+  if(pushAgain){ pushAgain = false; schedulePush(); }
 }
+// 定期同期（pull）のついでに、送り残し・消し残しの写真があれば再試行する。
+// 失敗が続くときに10秒ごとに叩き続けないよう、間隔は空ける。
+async function syncPhotosIfNeeded(){
+  if(syncing || Date.now()-_lastPushAt < 50000) return;
+  if(await hasPhotoWork().catch(()=>false)) schedulePush();
+}
+
+/* ---- photos ----
+   写真本体はメモ文書には入れない（10秒ごとの同期とlocalStorageが破綻するため）。
+   ノートには {id,w,h} だけを持ち、本体は写真ごとに memo_spaces の別行へ、
+   同じペアコード鍵でAES-GCM暗号化して保存する。端末内では IndexedDB に保持し、
+   未アップロード／削除待ちもそこに残して次の同期で再試行する。 */
+let editingPhotos = [], editingNewBlobs = new Map();
+let _editSession = 0, _photoBusyFor = 0, _savingNote = false;
+const _photoUrls = new Map(), _photoInflight = new Map(), _memPhotos = new Map();
+function notePhotos(n){
+  // photos のない旧ノートはそのまま空扱い。IDの形が崩れたものは表示しない
+  return (Array.isArray(n && n.photos) ? n.photos : []).filter(p=>p && typeof p.id==="string" && /^[A-Za-z0-9_-]+$/.test(p.id));
+}
+function photosHtml(n){
+  const ps = notePhotos(n);
+  if(!ps.length) return "";
+  return '<div class="photos'+(ps.length===1?" single":"")+'">'+ps.map(p=>
+    '<div class="photo-thumb" data-photo-id="'+p.id+'" onclick="openPhoto(\''+n.id+'\',\''+p.id+'\')"><span class="photo-ph">写真を読み込み中…</span></div>'
+  ).join("")+'</div>';
+}
+function setThumb(el, url){
+  el.querySelectorAll("img,.photo-ph").forEach(x=>x.remove());
+  const img = document.createElement("img"); img.src = url; img.alt = "添付写真";
+  el.prepend(img);
+}
+function hydratePhotos(root){
+  (root || document).querySelectorAll("[data-photo-id]").forEach(el=>{
+    if(el.dataset.loaded) return;
+    el.dataset.loaded = "1";
+    loadPhotoUrl(el.dataset.photoId).then(url=>setThumb(el, url)).catch(()=>{
+      // 失敗は覚え込まない：次に描画されたとき／タップしたときに取り直せる
+      el.dataset.loaded = "";
+      const ph = el.querySelector(".photo-ph");
+      if(ph) ph.innerHTML = "写真を取得<br>できませんでした<br>タップで再試行";
+    });
+  });
+}
+function loadPhotoUrl(id){
+  if(_photoUrls.has(id)) return Promise.resolve(_photoUrls.get(id));
+  if(_photoInflight.has(id)) return _photoInflight.get(id);
+  const p = (async()=>{
+    const code = state.pairCode;
+    const space = await rowIdFor(code);
+    const rec = await photoGet(id).catch(()=>null);
+    if(rec && rec.space===space && rec.bytes) return cachePhotoUrl(id, new Blob([rec.bytes], {type:"image/jpeg"}));
+    if(!CONFIGURED) throw 0;
+    const data = await fetchRow(await photoRowIdFor(code, id));
+    if(!data || !data.enc) throw 0;
+    const bytes = await decryptBytes(code, data);
+    const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength);
+    if(state.pairCode===code) await photoPut({id, space, bytes:buf, pending:false}).catch(()=>{});
+    return cachePhotoUrl(id, new Blob([buf], {type:"image/jpeg"}));
+  })();
+  _photoInflight.set(id, p);
+  p.then(()=>_photoInflight.delete(id), ()=>_photoInflight.delete(id));
+  return p;
+}
+function cachePhotoUrl(id, blob){
+  if(!_photoUrls.has(id)) _photoUrls.set(id, URL.createObjectURL(blob));
+  return _photoUrls.get(id);
+}
+
+/* 端末内ストア（IndexedDB。使えない環境ではその場かぎりのメモリに落とす）。
+   状態（未アップロード／削除待ち）と本体バイト列を別ストアに分け、
+   定期同期の確認で写真本体を全部読み込まないようにする。 */
+let _idbP = null, _idbOff = false;
+function photoDB(){
+  if(_idbOff) return Promise.resolve(null);
+  if(!_idbP) _idbP = new Promise((res, rej)=>{
+    if(!window.indexedDB) return rej(0);
+    const rq = indexedDB.open("fufu-memo-photos", 1);
+    rq.onupgradeneeded = ()=>{
+      rq.result.createObjectStore("photos", {keyPath:"id"});
+      rq.result.createObjectStore("bytes", {keyPath:"id"});
+    };
+    rq.onsuccess = ()=>res(rq.result);
+    rq.onerror = ()=>rej(rq.error);
+  }).catch(()=>{ _idbOff = true; return null; });
+  return _idbP;
+}
+function idbReq(db, mode, store, make){
+  return new Promise((res, rej)=>{
+    const rq = make(db.transaction(store, mode).objectStore(store));
+    rq.onsuccess = ()=>res(rq.result);
+    rq.onerror = ()=>rej(rq.error);
+  });
+}
+function photoMeta(r){ return {id:r.id, space:r.space, pending:!!r.pending, deleted:!!r.deleted, hasBytes:!!(r.bytes || r.hasBytes)}; }
+async function photoGet(id){
+  const db = await photoDB();
+  if(!db) return _memPhotos.get(id) || null;
+  const meta = await idbReq(db, "readonly", "photos", s=>s.get(id));
+  if(!meta) return null;
+  const body = meta.hasBytes ? await idbReq(db, "readonly", "bytes", s=>s.get(id)) : null;
+  return {...meta, bytes: body ? body.bytes : null};
+}
+async function photoPut(rec){ // 本体込みで書く（bytes が null なら本体も消す）
+  const db = await photoDB();
+  if(!db){ _memPhotos.set(rec.id, rec); return; }
+  await idbReq(db, "readwrite", "photos", s=>s.put({...photoMeta(rec), hasBytes:!!rec.bytes}));
+  if(rec.bytes) await idbReq(db, "readwrite", "bytes", s=>s.put({id:rec.id, bytes:rec.bytes}));
+  else await idbReq(db, "readwrite", "bytes", s=>s.delete(rec.id));
+}
+async function photoPutMeta(rec){ // 状態だけ書き換える（本体は触らない）
+  const db = await photoDB();
+  if(!db){ const old = _memPhotos.get(rec.id); if(old) _memPhotos.set(rec.id, {...old, ...photoMeta(rec), bytes:old.bytes}); return; }
+  await idbReq(db, "readwrite", "photos", s=>s.put(photoMeta(rec)));
+}
+async function photoDel(id){
+  const db = await photoDB();
+  if(!db){ _memPhotos.delete(id); return; }
+  await idbReq(db, "readwrite", "photos", s=>s.delete(id));
+  await idbReq(db, "readwrite", "bytes", s=>s.delete(id));
+}
+async function photoMetaAll(){
+  const db = await photoDB();
+  if(!db) return [..._memPhotos.values()].map(photoMeta);
+  return (await idbReq(db, "readonly", "photos", s=>s.getAll())) || [];
+}
+function blobBytes(blob){
+  if(blob.arrayBuffer) return blob.arrayBuffer();
+  return new Promise((res, rej)=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.onerror = ()=>rej(r.error); r.readAsArrayBuffer(blob); });
+}
+
+/* 同期：未アップロードの送信と、削除待ちの後始末 */
+async function uploadPendingPhotos(code){
+  const space = await rowIdFor(code);
+  const recs = (await photoMetaAll().catch(()=>[])).filter(r=>r.space===space && r.pending && !r.deleted && r.hasBytes);
+  let ok = true;
+  for(const meta of recs){
+    try{
+      const r = await photoGet(meta.id);
+      if(!r || !r.bytes) throw 0;
+      const resp = await postRow(await photoRowIdFor(code, r.id), await encryptBytes(code, new Uint8Array(r.bytes)));
+      if(!resp.ok) throw 0;
+      r.pending = false; await photoPutMeta(r).catch(()=>{});
+    }catch(e){ ok = false; }
+  }
+  return ok;
+}
+async function queuePhotoDeletions(ids){
+  if(!ids.length) return;
+  const space = await rowIdFor(state.pairCode);
+  for(const id of ids){
+    const rec = await photoGet(id).catch(()=>null);
+    await photoPut({id, space, bytes:(rec && rec.space===space) ? rec.bytes : null, pending:false, deleted:true}).catch(()=>{});
+  }
+}
+async function processPhotoDeletions(code){
+  const space = await rowIdFor(code);
+  const referenced = new Set();
+  state.notes.forEach(n=>notePhotos(n).forEach(p=>referenced.add(p.id)));
+  const recs = (await photoMetaAll().catch(()=>[])).filter(r=>r.space===space && r.deleted);
+  for(const r of recs){
+    if(referenced.has(r.id)){
+      // 他端末の編集で写真が戻ってきた場合は消さない
+      if(r.hasBytes){ r.deleted = false; await photoPutMeta(r).catch(()=>{}); } else await photoDel(r.id).catch(()=>{});
+      continue;
+    }
+    try{
+      const resp = await deleteRow(await photoRowIdFor(code, r.id));
+      if(!resp.ok) throw 0;
+      await photoDel(r.id).catch(()=>{});
+      if(_photoUrls.has(r.id)){ URL.revokeObjectURL(_photoUrls.get(r.id)); _photoUrls.delete(r.id); }
+    }catch(e){ /* 削除待ちのまま残し、次の同期で再試行する */ }
+  }
+}
+async function hasPhotoWork(){
+  const space = await rowIdFor(state.pairCode);
+  return (await photoMetaAll().catch(()=>[])).some(r=>r.space===space && (r.deleted || (r.pending && r.hasBytes)));
+}
+
+/* 編集シートでの添付 */
+function startEditPhotos(photos){
+  _editSession++; // 前のシートで準備中だった写真が、別のメモに混ざらないように
+  editingPhotos = (photos || []).map(p=>({id:p.id, w:p.w, h:p.h}));
+  editingNewBlobs = new Map();
+  document.getElementById("photoMsg").textContent = "";
+  renderEditPhotos();
+}
+function renderEditPhotos(){
+  const el = document.getElementById("editPhotos");
+  el.innerHTML = editingPhotos.map(p=>
+    '<div class="photo-thumb" data-photo-id="'+p.id+'"><span class="photo-ph">読み込み中…</span>'+
+    '<button type="button" class="photoremove" onclick="removeEditPhoto(\''+p.id+'\')" aria-label="写真を取り外す">×</button></div>'
+  ).join("");
+  hydratePhotos(el);
+}
+function removeEditPhoto(id){
+  editingPhotos = editingPhotos.filter(p=>p.id!==id);
+  if(editingNewBlobs.has(id)){
+    editingNewBlobs.delete(id);
+    if(_photoUrls.has(id)){ URL.revokeObjectURL(_photoUrls.get(id)); _photoUrls.delete(id); }
+  }
+  renderEditPhotos();
+}
+async function onPhotoFiles(input){
+  const files = [...input.files]; input.value = "";
+  if(!files.length) return;
+  const msg = document.getElementById("photoMsg");
+  const session = _editSession;
+  _photoBusyFor = session; msg.textContent = "写真を準備中…";
+  let failed = 0;
+  for(const f of files){
+    try{
+      const {blob, w, h} = await shrinkPhoto(f);
+      if(session !== _editSession) return; // シートが切り替わっていたら捨てる
+      const id = uid();
+      editingPhotos.push({id, w, h});
+      editingNewBlobs.set(id, blob);
+      _photoUrls.set(id, URL.createObjectURL(blob));
+    }catch(e){ if(session !== _editSession) return; failed++; }
+    renderEditPhotos();
+  }
+  if(_photoBusyFor === session) _photoBusyFor = 0;
+  msg.textContent = failed ? failed+"枚の写真を読み込めませんでした（読み込めた写真はそのまま添付できます）" : "";
+}
+async function shrinkPhoto(file){
+  // 長辺1600pxのJPEGに再エンコードする（数百KB目安。EXIF・位置情報もここで落ちる）。
+  // 向きはブラウザのデコード（imageOrientation / img）に任せる。
+  let src = null, url = null;
+  try{
+    if(window.createImageBitmap){
+      try{ src = await createImageBitmap(file, {imageOrientation:"from-image"}); }
+      catch(e){ try{ src = await createImageBitmap(file); }catch(e2){} }
+    }
+    if(!src){
+      url = URL.createObjectURL(file);
+      src = await new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = ()=>rej(new Error("decode")); i.src = url; });
+    }
+    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+    if(!sw || !sh) throw new Error("decode");
+    const scale = Math.min(1, 1600/Math.max(sw, sh));
+    const w = Math.max(1, Math.round(sw*scale)), h = Math.max(1, Math.round(sh*scale));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); // 透過部分が黒くならないように
+    ctx.drawImage(src, 0, 0, w, h);
+    const blob = await new Promise(res=>{ if(c.toBlob) c.toBlob(res, "image/jpeg", 0.82); else res(null); });
+    if(!blob) throw new Error("encode");
+    return {blob, w, h};
+  } finally {
+    if(src && src.close) src.close();
+    if(url) URL.revokeObjectURL(url);
+  }
+}
+
+/* 大きく見る */
+let viewerPhotos = [], viewerIdx = 0;
+function openPhoto(nid, pid){
+  const n = state.notes.find(x=>x.id===nid);
+  viewerPhotos = n ? notePhotos(n) : [];
+  if(!viewerPhotos.length) return;
+  viewerIdx = Math.max(0, viewerPhotos.findIndex(p=>p.id===pid));
+  document.getElementById("photoViewer").classList.add("open");
+  showViewerPhoto();
+}
+async function showViewerPhoto(){
+  const p = viewerPhotos[viewerIdx];
+  const body = document.getElementById("viewerBody");
+  document.getElementById("viewerCount").textContent = (viewerIdx+1)+" / "+viewerPhotos.length;
+  document.getElementById("viewerPrev").style.visibility = viewerPhotos.length>1 ? "" : "hidden";
+  document.getElementById("viewerNext").style.visibility = viewerPhotos.length>1 ? "" : "hidden";
+  body.innerHTML = '<div class="viewerph">読み込み中…</div>';
+  try{
+    const url = await loadPhotoUrl(p.id);
+    if(viewerPhotos[viewerIdx] !== p) return;
+    body.innerHTML = "";
+    const img = document.createElement("img"); img.src = url; img.alt = "添付写真";
+    body.appendChild(img);
+    document.querySelectorAll('[data-photo-id="'+p.id+'"]').forEach(el=>setThumb(el, url));
+  }catch(e){
+    if(viewerPhotos[viewerIdx] !== p) return;
+    body.innerHTML = '<div class="viewerph">写真を取得できませんでした。<br>通信状態を確認して、もう一度開いてください。</div>';
+  }
+}
+function stepPhoto(d){ if(viewerPhotos.length){ viewerIdx = (viewerIdx+d+viewerPhotos.length)%viewerPhotos.length; showViewerPhoto(); } }
+function closePhoto(){ document.getElementById("photoViewer").classList.remove("open"); }
 
 /* ---- init ---- */
 (function(){
