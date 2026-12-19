@@ -97,6 +97,60 @@ body.archive-tab .tabs button{border-bottom:1.5px solid var(--border);border-rad
 .empty .big{font-size:40px;display:block}
 #sync{font-size:11px;color:var(--muted);white-space:nowrap}
 .densitybtn{flex:none!important}
+/* ===== motion (静的なUIから、触ると応えるUIへ) =====
+   参考: Xで共有されたアニメーション系リポ群 (motion / anime.js 等) の考え方を、
+   外部ライブラリなし・オフライン動作のまま CSS + Web Animations 的な
+   イージングと時差 (stagger) で再現したもの。外部通信は一切増やしていない。 */
+:root{--spring:cubic-bezier(.22,1.36,.36,1);--ease-out:cubic-bezier(.22,1,.36,1);--press:.97}
+.card{animation:cardIn .5s var(--spring) both;animation-delay:calc(var(--i,0)*45ms);transition:transform .18s var(--ease-out),box-shadow .25s var(--ease-out)}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+.card:active{transform:scale(.995)}
+button{transition:transform .15s var(--spring),background-color .2s,box-shadow .2s,opacity .2s}
+button:active{transform:scale(var(--press))}
+.iconbtn:active,.tagchip:active,.ghostbtn:active{transform:scale(var(--press)) translateY(1px)}
+#fab{transition:transform .25s var(--spring),box-shadow .25s}
+#fab:hover{transform:translateY(-2px) rotate(90deg)}
+#fab:active{transform:translateY(3px) scale(.94)}
+.tabs button{transition:transform .25s var(--spring),background-color .2s,color .2s}
+.progress i{transition:width .7s var(--spring)}
+.box{transition:background-color .2s,border-color .2s,transform .25s var(--spring)}
+.item.done .box{animation:boxPop .35s var(--spring)}
+@keyframes boxPop{0%{transform:rotate(-1.5deg) scale(.6)}60%{transform:rotate(-1.5deg) scale(1.25)}100%{transform:rotate(-1.5deg) scale(1)}}
+.item .itext{transition:color .25s}
+.photo-thumb{transition:transform .2s var(--spring)}
+.photo-thumb:active{transform:scale(.96)}
+/* シート: 下からバネで滑り上がる + 背景フェード */
+.sheet{display:flex;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s var(--ease-out),visibility 0s linear .28s}
+.sheet.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .28s var(--ease-out)}
+.sheet .panel{transform:translateY(46px);opacity:.4;transition:transform .38s var(--spring),opacity .25s var(--ease-out)}
+.sheet.open .panel{transform:translateY(0);opacity:1}
+#photoViewer{opacity:0;visibility:hidden;transition:opacity .25s var(--ease-out),visibility 0s linear .25s}
+#photoViewer.open{opacity:1;visibility:visible;transition:opacity .25s var(--ease-out)}
+#photoViewer img{animation:photoIn .35s var(--spring)}
+@keyframes photoIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+header{backdrop-filter:saturate(1.2)}
+.search,.quick input,.addrow input{transition:border-color .2s,box-shadow .2s}
+.search:focus,.quick input:focus,.addrow input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+/* 長いメモ: カードでは途中まで+フェード、タップで全文シート */
+.ctitle{cursor:pointer}
+.cbody{cursor:pointer}
+.cbody.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.readmore{margin-top:4px;font-size:12px;font-weight:700;color:var(--accent);cursor:pointer;display:inline-block;padding:2px 2px}
+.readmore:active{opacity:.6}
+/* 全文表示シート */
+.viewpanel{max-height:92vh}
+.vtop{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
+.vtitle{font-weight:700;font-size:18px;flex:1;word-break:break-word;line-height:1.5}
+.vmeta{font-size:11px;color:var(--muted);margin:2px 0 10px}
+.vbody{white-space:pre-wrap;word-break:break-word;font-size:15.5px;line-height:1.9;color:#45403b;background-image:repeating-linear-gradient(transparent,transparent 28.4px,#f0e6cf 29.4px);padding:0 2px;animation:cardIn .4s var(--spring)}
+.vactions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.vactions button{flex:1;white-space:nowrap;padding:12px 8px;border-radius:999px;font-size:14px;cursor:pointer;font-family:inherit;font-weight:700}
+.vactions .vprimary{border:0;background:var(--accent);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 60%,#000)}
+.vactions .vghost{border:1.5px solid var(--border);background:#fffef9;color:var(--text)}
+.vactions .vdanger{border:1.5px solid #e5b4ac;background:#fffef9;color:#c0392b}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 body.compact main{padding-top:10px}
 body.compact .card{padding:9px 11px 8px;margin-bottom:8px;border-radius:12px}
 body.compact .card.pinned{margin-top:14px}
@@ -247,6 +301,13 @@ body.compact .photos.single{grid-template-columns:repeat(2,1fr)}
   </div>
 </div>
 
+<div class="sheet" id="viewSheet" onclick="if(event.target===this)closeSheet('viewSheet')">
+  <div class="panel viewpanel">
+    <div id="viewContent"></div>
+    <button class="ghostbtn" onclick="closeSheet('viewSheet')">閉じる</button>
+  </div>
+</div>
+
 <div id="photoViewer" onclick="if(event.target===this)closePhoto()">
   <button class="viewerclose" onclick="closePhoto()" aria-label="閉じる">×</button>
   <div id="viewerBody"></div>
@@ -349,7 +410,7 @@ function render(){
     el.innerHTML = '<div class="empty">'+(q ? "見つかりませんでした。" : tab==="archive" ? "アーカイブは空です。" : "まだメモがありません。")+'</div>';
     return;
   }
-  el.innerHTML = notes.map(n=>{
+  el.innerHTML = notes.map((n,idx)=>{
     const archived = isArchived(n);
     const chip = '<span class="chip '+n.author+'">'+esc(n.author==="a"?state.settings.labelA:state.settings.labelB)+'</span>';
     let inner = "";
@@ -368,7 +429,11 @@ function render(){
         inner += '<div class="tagrow" id="tagrow-'+n.id+'"><span class="tagrow-label">タグ（任意）</span>'+CATS.map(c=>'<button class="tagchip'+(pendingTag[n.id]===c?" on":"")+'" data-cat="'+c+'" onclick="togglePendingTag(\''+n.id+'\',\''+c+'\')">'+c+'</button>').join("")+'</div>';
       }
     } else {
-      if(n.body) inner += '<div class="cbody">'+esc(n.body)+'</div>';
+      if(n.body){
+        const isLong = n.body.length>140 || n.body.split("\n").length>5;
+        inner += '<div class="cbody'+(isLong?" clamp":"")+'" onclick="openView(\''+n.id+'\')">'+esc(n.body)+'</div>';
+        if(isLong) inner += '<div class="readmore" onclick="openView(\''+n.id+'\')">タップで全部読む ▾</div>';
+      }
       inner += photosHtml(n);
     }
     const fmt = t=>new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
@@ -376,7 +441,7 @@ function render(){
     const meta = archived
       ? '<div class="cmeta"><span>'+fmt(n.archivedAt)+' にアーカイブ</span><span class="cactions"><button onclick="restoreNote(\''+n.id+'\')">戻す</button><button class="danger" onclick="delNote(\''+n.id+'\')">完全削除</button></span></div>'
       : '<div class="cmeta"><span>'+fmt(n.updatedAt)+'</span><span class="stamp">'+new Date(n.updatedAt).toLocaleDateString("ja-JP",{month:"numeric",day:"numeric"})+'</span><span class="cactions"><button onclick="togglePin(\''+n.id+'\')">'+(n.pinned?"ピンを外す":"ピン留め")+'</button><button onclick="editNote(\''+n.id+'\',true)">📷写真</button><button onclick="editNote(\''+n.id+'\')">編集</button><button onclick="archiveNote(\''+n.id+'\')">アーカイブ</button></span></div>';
-    return '<div class="card'+(archived ? " archived" : n.pinned ? " pinned" : "")+'"><div class="ctop"><div class="ctitle">'+(!archived && n.pinned?"📌 ":"")+esc(n.title||"（無題）")+'</div>'+chip+'</div>'+inner+meta+'</div>';
+    return '<div class="card'+(archived ? " archived" : n.pinned ? " pinned" : "")+'" style="--i:'+Math.min(idx,8)+'"><div class="ctop"><div class="ctitle" onclick="openView(\''+n.id+'\')">'+(!archived && n.pinned?"📌 ":"")+esc(n.title||"（無題）")+'</div>'+chip+'</div>'+inner+meta+'</div>';
   }).join("");
   // 写真は非同期に読み込み、終わったものから該当サムネイルだけ差し替える
   // （一覧全体を再描画すると入力中のフォーカスを奪うため）
@@ -394,6 +459,44 @@ function itemHtml(n,i,readonly){
   }
   return html;
 }
+/* ---- 全文表示（タップで開く読み取りシート） ----
+   カードのタイトル／本文タップで開く。編集はこのシートの「編集」から。
+   アーカイブ内は読み取り専用（戻す・完全削除だけ出す）。 */
+let viewId = null;
+function openView(nid){
+  const n = state.notes.find(x=>x.id===nid);
+  if(!n) return;
+  viewId = nid;
+  const archived = isArchived(n);
+  const chip = '<span class="chip '+n.author+'">'+esc(n.author==="a"?state.settings.labelA:state.settings.labelB)+'</span>';
+  const fmt = t=>new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  let inner = '<div class="vtop"><div class="vtitle">'+(!archived && n.pinned?"📌 ":"")+esc(n.title||"（無題）")+'</div>'+chip+'</div>';
+  inner += '<div class="vmeta">'+(archived ? fmt(n.archivedAt)+' にアーカイブ' : fmt(n.updatedAt)+' 更新')+'</div>';
+  if(n.type==="list"){
+    const items = n.items||[];
+    const done = items.filter(i=>i.done).length;
+    const pct = items.length? Math.round(done/items.length*100):0;
+    inner += '<div class="progress"><i style="width:'+pct+'%"></i></div><div class="cmeta"><span>'+done+'/'+items.length+' 完了</span></div>';
+    inner += items.map(i=>itemHtml(n,i,true)).join("");
+  } else {
+    if(n.body) inner += '<div class="vbody">'+esc(n.body)+'</div>';
+  }
+  inner += photosHtml(n);
+  if(archived){
+    inner += '<div class="vactions"><button class="vprimary" onclick="viewRestore()">戻す</button><button class="vdanger" onclick="viewDelete()">完全削除</button></div>';
+  } else {
+    inner += '<div class="vactions"><button class="vprimary" onclick="viewEdit()">編集</button><button class="vghost" onclick="viewPin()">'+(n.pinned?"ピンを外す":"ピン留め")+'</button><button class="vghost" onclick="viewArchive()">アーカイブ</button></div>';
+  }
+  const vc = document.getElementById("viewContent");
+  vc.innerHTML = inner;
+  openSheet("viewSheet");
+  hydratePhotos(vc);
+}
+function viewEdit(){ const id = viewId; closeSheet("viewSheet"); if(id) editNote(id); }
+function viewPin(){ togglePin(viewId); if(viewId) openView(viewId); }
+function viewArchive(){ const id = viewId; closeSheet("viewSheet"); if(id) archiveNote(id); }
+function viewRestore(){ const id = viewId; closeSheet("viewSheet"); if(id) restoreNote(id); }
+function viewDelete(){ const id = viewId; closeSheet("viewSheet"); if(id) delNote(id); }
 function togglePendingTag(nid,c){
   pendingTag[nid] = pendingTag[nid]===c ? "" : c;
   const row = document.getElementById("tagrow-"+nid);
