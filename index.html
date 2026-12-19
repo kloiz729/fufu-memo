@@ -102,7 +102,7 @@ body.archive-tab .tabs button{border-bottom:1.5px solid var(--border);border-rad
    外部ライブラリなし・オフライン動作のまま CSS + Web Animations 的な
    イージングと時差 (stagger) で再現したもの。外部通信は一切増やしていない。 */
 :root{--spring:cubic-bezier(.22,1.36,.36,1);--ease-out:cubic-bezier(.22,1,.36,1);--press:.97}
-.card{animation:cardIn .5s var(--spring) both;animation-delay:calc(var(--i,0)*45ms);transition:transform .18s var(--ease-out),box-shadow .25s var(--ease-out)}
+.card.enter{animation:cardIn .5s var(--spring) both;animation-delay:calc(var(--i,0)*45ms);transition:transform .18s var(--ease-out),box-shadow .25s var(--ease-out)}
 @keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
 .card:active{transform:scale(.995)}
 button{transition:transform .15s var(--spring),background-color .2s,box-shadow .2s,opacity .2s}
@@ -383,9 +383,10 @@ function visibleNotes(){
   // アーカイブ内はピン留めに関係なく、入れた日時の新しい順
   return tab==="archive"
     ? notes.sort((x,y)=> (y.archivedAt-x.archivedAt) || (y.updatedAt-x.updatedAt))
-    : notes.sort((x,y)=> (y.pinned-x.pinned) || (y.updatedAt-x.updatedAt));
+    : notes.sort((x,y)=> (y.pinned-x.pinned) || ((y.orderAt||y.updatedAt)-(x.orderAt||x.updatedAt)));
 }
 let renderDeferred = false;
+const _seenCards = new Set();
 function render(){
   // 入力中に一覧を再描画すると、入力欄ごとDOMが作り直されて
   // iOSでフォーカスが外れキーボードが閉じてしまう。
@@ -419,9 +420,7 @@ function render(){
       const done = items.filter(i=>i.done).length;
       const pct = items.length? Math.round(done/items.length*100):0;
       inner += '<div class="progress"><i style="width:'+pct+'%"></i></div><div class="cmeta"><span>'+done+'/'+items.length+' 完了</span></div>';
-      inner += items.filter(i=>!i.done).map(i=>itemHtml(n,i,archived)).join("");
-      const bought = items.filter(i=>i.done);
-      if(bought.length) inner += '<details><summary class="bought">買えたもの（'+bought.length+'件）</summary>'+bought.map(i=>itemHtml(n,i,archived)).join("")+'</details>';
+      inner += items.map(i=>itemHtml(n,i,archived)).join("");
       inner += photosHtml(n);
       // アーカイブ内は読み取り専用（編集したいときは戻してから）
       if(!archived){
@@ -441,7 +440,8 @@ function render(){
     const meta = archived
       ? '<div class="cmeta"><span>'+fmt(n.archivedAt)+' にアーカイブ</span><span class="cactions"><button onclick="restoreNote(\''+n.id+'\')">戻す</button><button class="danger" onclick="delNote(\''+n.id+'\')">完全削除</button></span></div>'
       : '<div class="cmeta"><span>'+fmt(n.updatedAt)+'</span><span class="stamp">'+new Date(n.updatedAt).toLocaleDateString("ja-JP",{month:"numeric",day:"numeric"})+'</span><span class="cactions"><button onclick="togglePin(\''+n.id+'\')">'+(n.pinned?"ピンを外す":"ピン留め")+'</button><button onclick="editNote(\''+n.id+'\',true)">📷写真</button><button onclick="editNote(\''+n.id+'\')">編集</button><button onclick="archiveNote(\''+n.id+'\')">アーカイブ</button></span></div>';
-    return '<div class="card'+(archived ? " archived" : n.pinned ? " pinned" : "")+'" style="--i:'+Math.min(idx,8)+'"><div class="ctop"><div class="ctitle" onclick="openView(\''+n.id+'\')">'+(!archived && n.pinned?"📌 ":"")+esc(n.title||"（無題）")+'</div>'+chip+'</div>'+inner+meta+'</div>';
+    const enter = _seenCards.has(n.id) ? "" : " enter"; _seenCards.add(n.id);
+    return '<div class="card'+(archived ? " archived" : n.pinned ? " pinned" : "")+enter+'" style="--i:'+Math.min(idx,8)+'"><div class="ctop"><div class="ctitle" onclick="openView(\''+n.id+'\')">'+(!archived && n.pinned?"📌 ":"")+esc(n.title||"（無題）")+'</div>'+chip+'</div>'+inner+meta+'</div>';
   }).join("");
   // 写真は非同期に読み込み、終わったものから該当サムネイルだけ差し替える
   // （一覧全体を再描画すると入力中のフォーカスを奪うため）
@@ -503,10 +503,10 @@ function togglePendingTag(nid,c){
   if(row) row.querySelectorAll(".tagchip").forEach(b=>b.classList.toggle("on", b.dataset.cat===pendingTag[nid]));
 }
 function openTagEdit(nid,iid){ const n=state.notes.find(x=>x.id===nid); if(!n || isArchived(n)) return; const k=nid+":"+iid; tagEditKey = tagEditKey===k ? null : k; render(); }
-function setItemTag(nid,iid,c){ const n=state.notes.find(x=>x.id===nid); if(!n || isArchived(n)) return; const i=n.items.find(x=>x.id===iid); i.category=c; tagEditKey=null; touch(n); commit(); }
-function touch(n){ n.updatedAt = Date.now(); }
+function setItemTag(nid,iid,c){ const n=state.notes.find(x=>x.id===nid); if(!n || isArchived(n)) return; const i=n.items.find(x=>x.id===iid); i.category=c; tagEditKey=null; touch(n, false); commit(); }
+function touch(n, reorder){ const prev = n.updatedAt; n.updatedAt = Date.now(); if(reorder !== false) n.orderAt = n.updatedAt; else if(n.orderAt == null) n.orderAt = prev; }
 function commit(){ saveLocal(); render(); schedulePush(); }
-function toggleItem(nid,iid){ const n=state.notes.find(x=>x.id===nid); if(!n || isArchived(n)) return; const i=n.items.find(x=>x.id===iid); i.done=!i.done; touch(n); commit(); }
+function toggleItem(nid,iid){ const n=state.notes.find(x=>x.id===nid); if(!n || isArchived(n)) return; const i=n.items.find(x=>x.id===iid); i.done=!i.done; touch(n, false); commit(); }
 function togglePin(nid){ const n=state.notes.find(x=>x.id===nid); if(!n || isArchived(n)) return; n.pinned=!n.pinned; touch(n); commit(); }
 // アーカイブ／復帰は確認なし（いつでも戻せるため）。写真本体には触らない。
 // updatedAt も進めるので、既存の更新時刻マージで相手の端末にも伝わる。
